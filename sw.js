@@ -1,5 +1,5 @@
 // 한나 과외쌤 서비스 워커 — 앱 화면(셸) 캐시 + 안드로이드 공유(Share Target) 이미지 받기
-const VER='hanna-v4';
+const VER='hanna-v6';
 const SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css','https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js','https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));});

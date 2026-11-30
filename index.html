@@ -39,6 +39,22 @@ input[type=text],input[type=password],select{width:100%;border:1px solid var(--l
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:transparent;color:var(--dim);padding:8px 12px;font:inherit;cursor:pointer}
 .seg button.on{background:var(--acc);color:#fff}
+.wbboard{padding:10px}
+#wbFigWrap{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:3;background:var(--card);padding-bottom:6px;border-bottom:1px dashed var(--line);margin-bottom:6px}
+#wbSvg{width:100%;max-height:34vh;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+#wbSvg .wbnew{animation:wbin .7s ease}
+@keyframes wbin{from{opacity:0}to{opacity:1}}
+#wbSvg .wbpulse{animation:wbp 1.2s ease-in-out 3}
+@keyframes wbp{50%{stroke-width:6;opacity:.4}}
+.wbstep{overflow-x:auto;scroll-margin-bottom:190px;padding:8px 10px;border-left:3px solid transparent;border-radius:8px;margin:4px 0;opacity:.75;transition:all .3s}
+.wbstep.now{opacity:1;border-left-color:var(--acc);background:var(--acc2)}
+.wbstep.me{opacity:1;background:var(--bg);text-align:right}
+.wbstep.ask{opacity:1}
+.wbsay{color:var(--dim);font-size:13px;margin-top:4px}
+.wbbar{position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.wbbar{padding:10px}.wbstatus{font-size:14px;min-height:20px;margin-bottom:4px}
+.wblevel{height:3px;background:var(--line);border-radius:2px;margin-bottom:8px;overflow:hidden}.wblevel i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+#wbTalk.on{background:var(--bad)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumb{position:relative}.thumb img{height:84px;border-radius:8px;border:1px solid var(--line);display:block}
 .thumb b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px;cursor:pointer}
@@ -75,6 +91,7 @@ dialog label{display:block;font-weight:600;margin:12px 0 4px}
 .src{display:inline-block;font-size:12px;background:var(--acc2);color:var(--acc);border-radius:999px;padding:2px 10px;margin:6px 0}
 .btn,.ibtn,.chip,select,input[type=text],input[type=password]{min-height:44px}.seg button{min-height:44px;font-size:15px}
 @media(max-width:520px){main{padding:10px 8px 120px}.btn{padding:10px 12px}.card{padding:12px}header h1{font-size:16px}}
+.ttsbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 2px}.ttsbar .chip{min-height:40px}.ttsbar select.chip{width:auto;padding:4px 8px}
 .hist a{display:block;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
 </style>
 </head>
@@ -91,6 +108,32 @@ dialog label{display:block;font-weight:600;margin:12px 0 4px}
   <div class="seg" id="tabSeg" style="margin-bottom:10px">
     <button data-v="solve" class="on" style="flex:1">✏️ 풀이·해설</button>
     <button data-v="quiz" style="flex:1">🎯 퀴즈 낼게, 풀어볼래?</button>
+    <button data-v="talk" style="flex:1">🎙️ 대화하며 배우기</button>
+  </div>
+  <div id="talkPane" style="display:none">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;gap:6px">
+      <button class="btn" id="wbBegin">▶ 수업 시작 (새 문제)</button>
+      <label class="hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="wbHands"> 핸즈프리</label>
+    </div>
+    <div class="card wbboard">
+      <div id="wbFigWrap" style="display:none"><svg id="wbSvg" viewBox="0 0 360 270" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div id="wbSteps"><div class="hint" style="padding:6px 2px">🎙️ 선생님이 <b>말로 설명하면서</b> 화이트보드에 식과 그림을 하나씩 그려 줘요. 설명 중에도 <b>✋ 잠깐!</b>을 누르면 바로 질문할 수 있어요.<br>문제를 적거나 📷 사진을 넣고 <b>▶ 수업 시작</b> (비워 두면 ✏️ 풀이 탭에서 풀던 문제로 시작)</div></div>
+    </div>
+    <div class="wbbar card">
+      <div class="wbstatus" id="wbStatus"></div>
+      <div class="wblevel"><i id="wbLevel"></i></div>
+      <div class="row" style="gap:6px">
+        <button class="btn primary" id="wbTalk" style="min-width:0">🎤 말하기</button>
+        <button class="btn" id="wbPause" style="display:none">⏸</button>
+        <button class="btn" id="wbStop" style="display:none">⏹</button>
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <input type="text" id="wbText" placeholder="문제나 질문을 적어도 돼요 (예: 이 부분 이해 안 돼)" style="flex:1">
+        <button class="btn" id="wbCam" title="사진">📷</button>
+        <button class="btn" id="wbSend">보내기</button>
+      </div>
+      <div class="thumbs" id="wbThumbs"></div>
+    </div>
   </div>
   <div id="quizPane" style="display:none">
     <div class="card" id="quizSetup">
@@ -169,6 +212,15 @@ dialog label{display:block;font-weight:600;margin:12px 0 4px}
       <option value="gemini">Gemini Transcribe (SOAP과 같은 방식)</option>
       <option value="openai">OpenAI 음성인식</option>
     </select>
+    <label>🔊 읽어주기 (TTS)</label>
+    <div class="qgrid" style="margin-top:0">
+      <label>음성 엔진<select id="setTtsEngine"><option value="auto">자동 (Gemini → OpenAI → 기기)</option><option value="gemini">💎 Gemini TTS (가장 자연스러움)</option><option value="openai">🤖 OpenAI TTS</option><option value="browser">📱 기기 내장 음성 (무료·오프라인)</option></select></label>
+      <label>목소리<select id="setTtsVoice"></select></label>
+      <label>속도<select id="setTtsRate"><option value="0.8">0.8x</option><option value="0.9">0.9x</option><option value="1">1x</option><option value="1.1">1.1x</option><option value="1.2">1.2x</option><option value="1.3">1.3x</option><option value="1.5">1.5x</option></select></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="setTtsAuto"> 답이 나오면 자동 읽기</label>
+    </div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="btnTtsTest">🔈 미리 듣기</button><div id="ttsTestBox" style="flex:1"></div></div>
+    <div class="hint">듣기를 누르면 AI가 해설을 '말로 하는 설명'(수식은 우리말로)으로 바꿔서 읽어 줘요.</div>
     <label>🔗 한나 기기 설정 링크</label>
     <div class="hint">입력한 <b>모든 키</b>가 담긴 링크예요. 한나 기기에서 한 번 열면 키가 저장되고 주소에서 지워져요. 한나에게만 보내세요.</div>
     <div class="row" style="margin-top:6px"><button class="btn" id="btnSetupLink">설정 링크 복사</button><button class="btn" id="btnClearKey" style="color:var(--bad)">모든 키 삭제</button></div>
@@ -244,7 +296,7 @@ async function refreshModels(p,force){
   if(!force&&live&&live.k===k.slice(-6)&&Date.now()-live.t<86400000){keyStatus[p]=keyStatus[p]||'ok';return live;}
   try{const [u,h]=MODELS_URL[p](k);const r=await fetch(u,{headers:h});const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error?.message||('HTTP '+r.status));
-    const res={t:Date.now(),k:k.slice(-6),list:parseModels(p,d)};localStorage.setItem(ck,JSON.stringify(res));keyStatus[p]='ok';return res;
+    const res={t:Date.now(),k:k.slice(-6),list:parseModels(p,d)};if(p==='gemini'||p==='openai')saveTtsModels(p,d);localStorage.setItem(ck,JSON.stringify(res));keyStatus[p]='ok';return res;
   }catch(e){keyStatus[p]='❌ '+e.message.slice(0,80);return live;}
 }
 async function refreshAll(force){await Promise.all(haveKeys().map(p=>refreshModels(p,force)));}
@@ -273,7 +325,7 @@ function addImageFile(file){
     const du=c.toDataURL('image/jpeg',0.9);images.push({mime:'image/jpeg',data:du.split(',')[1],url:du});URL.revokeObjectURL(url);renderThumbs();};
   img.src=url;
 }
-function renderThumbs(){const t=$('thumbs');t.replaceChildren();images.forEach((im,i)=>{const d=document.createElement('div');d.className='thumb';const g=document.createElement('img');g.src=im.url;const b=document.createElement('b');b.textContent='×';b.onclick=()=>{images.splice(i,1);renderThumbs();};d.append(g,b);t.appendChild(d);});}
+function renderThumbs(){const t=$(typeof TAB!=='undefined'&&TAB==='talk'?'wbThumbs':'thumbs');$('thumbs').replaceChildren();$('wbThumbs')&&$('wbThumbs').replaceChildren();t.replaceChildren();images.forEach((im,i)=>{const d=document.createElement('div');d.className='thumb';const g=document.createElement('img');g.src=im.url;const b=document.createElement('b');b.textContent='×';b.onclick=()=>{images.splice(i,1);renderThumbs();};d.append(g,b);t.appendChild(d);});}
 $('btnCam').onclick=()=>$('fileCam').click();$('btnPick').onclick=()=>$('filePick').click();
 $('fileCam').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value='';};
 $('filePick').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value='';};
@@ -531,7 +583,7 @@ async function ask(text,imgs,displayText){
     convo.push({role:'assistant',text:res.text});
     const ocrBy=convo.find(m=>m.ocrBy)?.ocrBy;
     meta.textContent=`${PROV[res.p].name} ${res.m} · ${Math.round((Date.now()-t0)/1000)}초`+(ocrBy?` · 📷 사진 읽기: ${PROV[ocrBy].name}`:'');
-    addChips(a);saveHistory();
+    maybeAutoRead(addListen(a,res.text,'해설'));addChips(a);saveHistory();
   }catch(e){convo.pop();box.innerHTML='<p class="err">❌ '+esc(e.message)+'</p>';}
   finally{busy=false;$('btnSolve').disabled=false;$('btnAsk').disabled=false;$('followBar').style.display='block';}
 }
@@ -574,7 +626,7 @@ $('btnHist').onclick=()=>{const l=$('histList');l.replaceChildren();const h=load
       convo=x.convo.map(m=>({role:m.role==='model'?'assistant':m.role,text:m.text??(m.parts||[]).map(p=>p.text).join('')}));
       current={id:x.id,title:x.title,mode:x.mode};$('chat').replaceChildren();
       convo.forEach((m,i)=>{const d=addMsg(m.role==='user'?'user':'');
-        if(m.role==='user'){d.textContent=i===0?x.title:m.text;}else{const b=document.createElement('div');b.className='ans';b.innerHTML=render(m.text);d.appendChild(b);}});
+        if(m.role==='user'){d.textContent=i===0?x.title:m.text;}else{const b=document.createElement('div');b.className='ans';b.innerHTML=render(m.text);d.appendChild(b);addListen(d,m.text,'해설');}});
       const last=$('chat').lastElementChild;if(last)addChips(last);$('followBar').style.display='block';};l.appendChild(a);});dlgHist.showModal();};
 
 // ===== 설정 =====
@@ -597,9 +649,9 @@ function fillModel(){const p=$('setProv').value;const s=$('setModel');s.replaceC
   const live=loadJSON('hm_models_'+p,null);
   $('modelInfo').textContent=!keyOf(p)?'이 회사 키가 없어요.':live?`모델 ${live.list.length}개 확인 (${new Date(live.t).toLocaleString('ko-KR')}) · ‘⭐ 자동’은 새 모델이 나오면 코드 수정 없이 자동 전환돼요.`:'저장하면 모델 목록을 불러와요.';}
 $('setProv').onchange=fillModel;
-async function openSettings(){buildKeyFields();$('setProfile').value=profile();$('setStt').value=localStorage.getItem(LS.stt)||'auto';fillProv();dlgSet.showModal();await refreshAll(false);paintStatus();fillProv();}
+async function openSettings(){buildKeyFields();openTtsSettings();$('setProfile').value=profile();$('setStt').value=localStorage.getItem(LS.stt)||'auto';fillProv();dlgSet.showModal();await refreshAll(false);paintStatus();fillProv();}
 $('btnSet').onclick=openSettings;
-$('btnSave').onclick=async()=>{localStorage.setItem('hm_profile',$('setProfile').value.trim()||DEFAULT_PROFILE);fillQUnits();const changed=saveKeys();const p=$('setProv').value;localStorage.setItem(LS.prov,p);
+$('btnSave').onclick=async()=>{saveTtsSettings();localStorage.setItem('hm_profile',$('setProfile').value.trim()||DEFAULT_PROFILE);fillQUnits();const changed=saveKeys();const p=$('setProv').value;localStorage.setItem(LS.prov,p);
   if(p!=='auto')localStorage.setItem('hm_model_'+p,$('setModel').value);localStorage.setItem(LS.stt,$('setStt').value);
   if(changed){toast('🔄 키 확인 중…');await refreshAll(true);paintStatus();const bad=haveKeys().filter(k=>keyStatus[k]!=='ok');if(bad.length){fillProv();toast('⚠️ 확인 안 된 키: '+bad.map(k=>PROV[k].name).join(', '));updateBadge();return;}}
   updateBadge();dlgSet.close();toast('✅ 저장됐어요');};
@@ -615,7 +667,7 @@ $('btnClearKey').onclick=()=>{if(confirm('이 기기에서 모든 키를 삭제�
 // ===== 탭 =====
 let TAB='solve';
 $('tabSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.v;[...$('tabSeg').children].forEach(x=>x.classList.toggle('on',x===b));
-  $('solvePane').style.display=TAB==='solve'?'':'none';$('quizPane').style.display=TAB==='quiz'?'':'none';
+  $('solvePane').style.display=TAB==='solve'?'':'none';$('quizPane').style.display=TAB==='quiz'?'':'none';$('talkPane').style.display=TAB==='talk'?'':'none';renderThumbs();
   $('followBar').style.display=TAB==='solve'&&convo.length?'block':'none';if(TAB==='quiz')paintStats();};
 
 // ===== 🎯 퀴즈: AI가 문제를 내고 → 별도 검산 → 한나가 풀고 → AI가 채점 =====
@@ -723,6 +775,7 @@ function showQuiz(){
   const setTag=SET&&Q.slotIdx!==undefined?`<div class="src" style="background:#fef3c7;color:#92400e">📋 모의 세트 ${Q.slotIdx+1}/${SET.plan.length} · ${esc(SET.plan[Q.slotIdx][0])}</div> `:'';
   qBox(`<div class="row" style="justify-content:space-between"><b>🎯 ${esc(Q.subject)} · ${esc(Q.unit)}${Q.rnd?' 🎲':''} · ${esc(Q.level.split(' ')[0])}</b><span class="hint">${esc(Q.verified||'')}</span></div>
     ${setTag}${scopeTag}<div class="src">${src}</div><div class="ans" id="qProb">${render(Q.problem)}</div>
+    <div id="qProbTts"></div>
     <div class="hint" style="margin-top:8px">✍️ 풀어서 답을 적거나, 풀이를 📷 찍어 올리거나, 🎤 말로 답해요.</div>
     <textarea id="qAns" style="min-height:70px;margin-top:6px" placeholder="내 답 (예: ③, 12, 또는 풀이 과정)"></textarea>
     <div class="thumbs" id="qThumbs"></div>
@@ -732,6 +785,7 @@ function showQuiz(){
     <div id="qFeed"></div>
     <div class="chips" id="qActs"></div>
     <div class="meta">출제: ${esc(Q.by)}</div>`);
+  addListen($('qProbTts'),Q.problem,'문제');
   qImgs=[];
   $('qCam').onclick=()=>$('qFile').click();
   $('qFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const n=images.length;addImageFile(f);const t=setInterval(()=>{if(images.length>n){clearInterval(t);qImgs.push(images.pop());renderThumbs();paintQThumbs();}},100);};
@@ -775,6 +829,7 @@ ${last?'오답이면 어디서 틀렸는지 짚고, 정답과 핵심 풀이를 �
     const ok=/\[판정\]\s*정답/.test(r.text)||(/^\s*정답/.test(r.text)&&!/오답/.test(r.text.slice(0,30)));
     const body=r.text.replace(/\[판정\][^\n]*\n?/,'');
     d.innerHTML=`<div class="verdict ${ok?'ok':'no'}">${ok?'⭕ 정답!':(last?'❌ 오답':'❌ 아쉬워요 — 한 번 더!')}</div>`+render(body);
+    maybeAutoRead(addListen(d,body,'채점 결과'));
     if(ok)finish(true);else if(last){finish(false);revealQuiz(false);}else{$('qAns').value='';}
     qImgs=[];paintQThumbs();
   }catch(e){Q.tries--;d.innerHTML='<p class="err">❌ '+esc(e.message)+'</p>';}
@@ -782,9 +837,9 @@ ${last?'오답이면 어디서 틀렸는지 짚고, 정답과 핵심 풀이를 �
 }
 async function quizHint(){Q.hints++;const d=feed('<p>💡 힌트 준비 중<span class="dots"></span></p>');
   try{const r=await callAI(null,null,[{role:'user',text:`[문제]\n${Q.problem}\n[정답]\n${Q.answer}\n[모범 풀이]\n${Q.solution}\n\n한나에게 ${Q.hints}번째 힌트를 주세요. 정답과 결정적 근거·계산 결과는 절대 말하지 말고, ${Q.hints===1?'가장 작은 첫 단서(볼 곳·떠올릴 개념)':'이전보다 한 걸음 더 구체적인 방향'}를 2~3문장으로.`}],systemPrompt(Q.subject));
-    d.innerHTML=`<b>💡 힌트 ${Q.hints}</b>`+render(r.text);}catch(e){d.innerHTML='<p class="err">❌ '+esc(e.message)+'</p>';}}
+    d.innerHTML=`<b>💡 힌트 ${Q.hints}</b>`+render(r.text);maybeAutoRead(addListen(d,r.text,'힌트'));}catch(e){d.innerHTML='<p class="err">❌ '+esc(e.message)+'</p>';}}
 function revealQuiz(gaveUp){if(gaveUp)finish(false);
-  feed(`<h3>📖 풀이</h3>${render(Q.solution)}<blockquote><strong>정답: </strong>${render(Q.answer).replace(/^<p>|<\/p>\s*$/g,'')}</blockquote>${gaveUp&&Q.fromWrong===undefined?'<p class="hint">📒 오답노트에 저장했어요.</p>':''}`);paintActs();}
+  const fd=feed(`<h3>📖 풀이</h3>${render(Q.solution)}<blockquote><strong>정답: </strong>${render(Q.answer).replace(/^<p>|<\/p>\s*$/g,'')}</blockquote>${gaveUp&&Q.fromWrong===undefined?'<p class="hint">📒 오답노트에 저장했어요.</p>':''}`);addListen(fd,Q.solution+'\n\n정답: '+Q.answer,'풀이');paintActs();}
 function showSetResult(){const r=SET.results;const ok=r.filter(Boolean).length;
   qBox(`<h3>🏁 모의 세트 결과: ${ok} / ${SET.plan.length}</h3>`+SET.plan.map((p,i)=>`<div>${r[i]?'⭕':'❌'} ${i+1}. ${esc(p[0])}</div>`).join('')+`<p class="hint">틀린 문제는 📒 오답노트(${esc(SET.subject)})에 저장됐어요.</p>`);
   SET=null;const a=$('qActs');if(a){a.replaceChildren();const b=document.createElement('button');b.className='chip';b.textContent='🆕 새로 설정';b.onclick=resetQuiz;a.appendChild(b);}}
@@ -809,15 +864,285 @@ $('qCurr').value=localStorage.getItem(QLS.curr)||'2022';fillQSubjects();setupSol
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW 등록 실패',e)));
 (async function(){const qs=new URLSearchParams(location.search);
   if(qs.get('tab')==='quiz')setTimeout(()=>$('tabSeg').querySelector('[data-v=quiz]').click(),0);
+  if(qs.get('tab')==='talk')setTimeout(()=>$('tabSeg').querySelector('[data-v=talk]').click(),0);
   if(qs.get('share')!=='1'||!('caches' in window))return;
   history.replaceState(null,'',location.pathname);
   try{const c=await caches.open('hanna-share');let n=0;
     for(const req of await c.keys()){const r=await c.match(req);if(/\/shared\/text$/.test(req.url))$('problem').value=await r.text();else{const b=await r.blob();addImageFile(new File([b],'shared.jpg',{type:b.type||'image/jpeg'}));n++;}await c.delete(req);}
     if(n||$('problem').value)toast(`📥 공유받은 ${n?'사진 '+n+'장':'글'}을 넣었어요 — '풀어줘'를 누르세요`);}catch(e){console.warn(e);}})();
 
+// ===== 🔊 읽어주기 (TTS): AI가 '말로 하는 해설 대본'으로 바꾼 뒤 읽음. Gemini TTS → OpenAI TTS → 브라우저 내장 음성 =====
+const GEM_VOICES=[['Sulafat','Sulafat · 따뜻한 여성'],['Kore','Kore · 또렷한 여성'],['Aoede','Aoede · 산뜻한 여성'],['Leda','Leda · 젊은 여성'],['Achernar','Achernar · 부드러운 여성'],['Zephyr','Zephyr · 밝은 여성'],['Despina','Despina · 매끄러운 여성'],['Charon','Charon · 차분한 남성'],['Iapetus','Iapetus · 맑은 남성'],['Puck','Puck · 경쾌한 남성'],['Orus','Orus · 단단한 남성'],['Achird','Achird · 친근한 남성']];
+const OA_VOICES=[['coral','coral · 여성'],['nova','nova · 여성'],['shimmer','shimmer · 여성'],['sage','sage'],['alloy','alloy'],['ash','ash · 남성'],['echo','echo · 남성'],['onyx','onyx · 남성']];
+const TTSLS={engine:'hm_tts_engine',voice:'hm_tts_voice_',rate:'hm_tts_rate',auto:'hm_tts_auto',scripts:'hm_tts_scripts'};
+const ttsRate=()=>+(localStorage.getItem(TTSLS.rate)||1);
+const ttsAuto=()=>localStorage.getItem(TTSLS.auto)==='1';
+function ttsEngines(){const s=localStorage.getItem(TTSLS.engine)||'auto';const all=[keyOf('gemini')&&'gemini',keyOf('openai')&&'openai','browser'].filter(Boolean);
+  if(s!=='auto'&&all.includes(s))return [s,...all.filter(e=>e!==s)];return all;}
+function ttsVoice(e){const v=localStorage.getItem(TTSLS.voice+e);if(v)return v;return e==='gemini'?'Sulafat':e==='openai'?'coral':'';}
+function ttsModels(p){const l=loadJSON('hm_tts_models_'+p,[]);return l.length?l:(p==='gemini'?['gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts']:['gpt-4o-mini-tts','tts-1-hd']);}
+function saveTtsModels(p,d){let ids=[];
+  if(p==='gemini')ids=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/tts/.test(m.name)).map(m=>m.name.replace(/^models\//,''));
+  if(p==='openai')ids=(d.data||[]).map(e=>e.id).filter(id=>/tts/.test(id)&&!/-\d{4}-\d{2}-\d{2}$|-\d{4}$/.test(id));
+  const sc=id=>(/lite|mini/.test(id)&&p==='gemini'?-50:0)+(/preview/.test(id)?-5:0)+ver(id.replace(/^\D+/,''))+(/^gpt/.test(id)?1000:0)+(/hd/.test(id)?1:0);
+  ids.sort((a,b)=>sc(b)-sc(a));if(ids.length)localStorage.setItem('hm_tts_models_'+p,JSON.stringify(ids));}
+// iOS/안드로이드: 첫 터치 때 오디오·음성 잠금 해제 (이후 자동 읽기 가능)
+const AUD=new Audio();AUD.preload='auto';let ttsUnlocked=false;
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function ttsUnlock(){if(ttsUnlocked)return;ttsUnlocked=true;try{AUD.src=SILENT;AUD.play().catch(()=>{});}catch(e){}
+  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e){}}
+document.addEventListener('click',ttsUnlock,{capture:true});
+document.addEventListener('touchend',ttsUnlock,{capture:true});
+// 1) 말하기 대본
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+s.length;}
+const SCRIPT_MEM=new Map();
+function scriptPrompt(md,kind){return `아래는 한나(고2)에게 화면으로 보여준 ${kind}이에요. 이것을 과외 선생님이 옆에서 말로 설명해 주는 "읽기용 한국어 대본"으로 바꿔 주세요.
+규칙:
+- 출력은 대본 글자만. 마크다운·LaTeX·기호(#, *, $, \\, ^, _, {}, |, →, 표 선, 이모지)를 절대 쓰지 말고 모두 우리말로 풀어 쓰기.
+- 수식은 한국 수학 시간에 소리 내어 읽는 방식으로: x^2+2x → "x 제곱 더하기 2x", x^2/25 → "25분의 x 제곱", \\frac{a}{b} → "b분의 a", \\sqrt{3} → "루트 3", 2\\sqrt{3} → "2 루트 3", \\int_0^1 f(x)dx → "0부터 1까지 f x 를 x에 대해 적분", \\sum_{k=1}^{n} → "k는 1부터 n까지 시그마", \\lim_{x\\to 0} → "x가 0으로 갈 때 극한", f'(x) → "f 프라임 x", \\overrightarrow{AB} → "벡터 AB", \\angle FPF' → "각 FPF 프라임", 90^\\circ → "90도", \\overline{PF} → "선분 PF", \\pi → "파이", \\le → "작거나 같다", a_n → "a n", log_2 8 → "로그 2의 8", sin^2θ → "사인 제곱 세타", ①~⑤ → "1번"~"5번", F' → "F 프라임".
+- 단순히 읽지 말고 선생님 말투("자, 먼저 ~부터 볼게요", "여기서 왜 ~냐면요")로, 각 단계에서 왜 그렇게 하는지 짧게 덧붙여 설명. 새로운 사실이나 다른 답을 지어내지 말 것. 정답은 분명하게 말하기.
+- 그림(SVG)이 있으면 "그림을 보면 ~" 정도로 핵심만 한두 문장.
+- 인사말·호칭("한나야") 없이 바로 설명을 시작하고 끝까지 존댓말. 영문자 이름은 그대로(F → F, P → P).
+- 원문 길이와 비슷하게(너무 길게 늘리지 말 것). 문단은 빈 줄로 구분하고, 한 문단은 3~4문장 이내.
+
+[화면 내용]
+${md}`;}
+function fastModels(){const out=[];
+  for(const p of ORDER.filter(keyOf)){const l=listOf(p).map(x=>x.id);let m;
+    if(p==='gemini')m=l.find(x=>/flash/.test(x)&&!/lite/.test(x))||'gemini-flash-latest';
+    if(p==='anthropic')m=l.find(x=>/sonnet/.test(x))||l.find(x=>/haiku/.test(x))||l[0];
+    if(p==='openai')m=l.find(x=>/luna|mini/.test(x))||l[0];
+    if(p==='deepseek')m=l.find(x=>/flash/.test(x))||l[0];
+    if(m)out.push({p,m});}
+  return out;}
+async function spokenScript(md,kind){
+  const k=hashStr(md);if(SCRIPT_MEM.has(k))return SCRIPT_MEM.get(k);
+  const store=loadJSON(TTSLS.scripts,{});if(store[k]){SCRIPT_MEM.set(k,store[k].s);return store[k].s;}
+  const msgs=[{role:'user',text:scriptPrompt(md,kind)}];const sys='너는 한국 고등학생 과외 선생님의 말하기 대본 작가다. 화면 해설을 정확한 우리말 낭독 대본으로 바꾼다.';
+  let txt=null;for(const c of fastModels()){try{txt=await streamCall(c.p,c.m,msgs,false,()=>{},sys);break;}catch(e){console.warn('대본 실패',c,e);}}
+  if(!txt)txt=(await callAI(null,null,msgs,sys)).text;
+  txt=txt.replace(/```[\s\S]*?```/g,'').replace(/[#*_`$\\|>]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  SCRIPT_MEM.set(k,txt);store[k]={s:txt,t:Date.now()};const ks=Object.keys(store).sort((a,b)=>store[b].t-store[a].t);ks.slice(40).forEach(x=>delete store[x]);
+  try{localStorage.setItem(TTSLS.scripts,JSON.stringify(store));}catch(e){}
+  return txt;}
+function chunkScript(s,max){const out=[];for(const para of s.split(/\n\s*\n/)){const p=para.replace(/\s+/g,' ').trim();if(!p)continue;
+  if(p.length<=max){out.push(p);continue;}let cur='';for(const sen of p.match(/[^.!?。…]+[.!?。…]*\s*/g)||[p]){if((cur+sen).length>max&&cur){out.push(cur.trim());cur='';}cur+=sen;}if(cur.trim())out.push(cur.trim());}
+  return out;}
+// 2) 음성 만들기
+function pcmToWav(b64,rate){const pcm=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const buf=new ArrayBuffer(44+pcm.length),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+pcm.length,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length,true);new Uint8Array(buf,44).set(pcm);return new Blob([buf],{type:'audio/wav'});}
+async function geminiTTS(text){const key=keyOf('gemini');let last;
+  for(const m of ttsModels('gemini').slice(0,3)){for(let t=0;t<2;t++){
+    const r=await fetch(`${GAPI}/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:ttsVoice('gemini')}}}}})});
+    const d=await r.json().catch(()=>({}));const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data);
+    if(r.ok&&p){const id=p.inlineData||p.inline_data;const mt=id.mimeType||id.mime_type||'';
+      if(/wav/.test(mt))return new Blob([Uint8Array.from(atob(id.data),c=>c.charCodeAt(0))],{type:'audio/wav'});
+      return pcmToWav(id.data,+((mt.match(/rate=(\d+)/)||[])[1]||24000));}
+    last=d.error?.message||('HTTP '+r.status);if(r.status===404||r.status===400&&/voice|model/i.test(last))break;}}
+  throw new Error('Gemini TTS: '+last);}
+async function openaiTTS(text){const key=keyOf('openai');let last;
+  for(const m of ttsModels('openai').slice(0,2)){const body={model:m,voice:ttsVoice('openai'),input:text,response_format:'mp3'};if(/gpt/.test(m))body.instructions='친절한 한국어 과외 선생님 말투로 또박또박 자연스럽게 읽기';
+    const r=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)});
+    if(r.ok)return await r.blob();const d=await r.json().catch(()=>({}));last=d.error?.message||r.status;if(r.status===401||/credit|quota|billing/i.test(String(last)))break;}
+  throw new Error('OpenAI TTS: '+last);}
+function koVoice(){const vs=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang));const want=localStorage.getItem(TTSLS.voice+'browser');return vs.find(v=>v.name===want)||vs.find(v=>/google|yuna|sora|heami|sunhi|natural/i.test(v.name))||vs[0]||null;}
+// 3) 플레이어 (한 번에 하나)
+let PLAY=null;
+function ttsStop(){if(!PLAY)return;PLAY.stopped=true;try{AUD.pause();}catch(e){}try{speechSynthesis.cancel();}catch(e){}PLAY.urls?.forEach(u=>URL.revokeObjectURL(u));const b=PLAY.bar;PLAY=null;paintBar(b);}
+function paintBar(bar,status){if(!bar)return;const me=PLAY&&PLAY.bar===bar;const [go,pp,st,sp,info]=bar.children;
+  go.style.display=me?'none':'';pp.style.display=st.style.display=me?'':'none';pp.textContent=me&&PLAY.paused?'▶ 계속':'⏸ 일시정지';info.textContent=me?(status||PLAY.status||''):'';}
+function addListen(where,md,kind){if(!md||!where)return null;const bar=document.createElement('div');bar.className='ttsbar';
+  bar.innerHTML=`<button class="chip">🔊 듣기</button><button class="chip" style="display:none"></button><button class="chip" style="display:none">⏹</button><select class="chip ttsrate" title="속도">${[0.8,0.9,1,1.1,1.2,1.3,1.5].map(r=>`<option value="${r}">${r}x</option>`).join('')}</select><span class="hint"></span>`;
+  const [go,pp,st,sp]=bar.children;sp.value=String(ttsRate());
+  go.onclick=()=>{ttsUnlock();ttsStart(bar,md,kind);};
+  pp.onclick=()=>{if(!PLAY||PLAY.bar!==bar)return;PLAY.paused=!PLAY.paused;if(PLAY.engine==='browser'){PLAY.paused?speechSynthesis.pause():speechSynthesis.resume();}else{PLAY.paused?AUD.pause():AUD.play().catch(()=>{});}paintBar(bar);};
+  st.onclick=ttsStop;
+  sp.onchange=()=>{localStorage.setItem(TTSLS.rate,sp.value);document.querySelectorAll('.ttsrate').forEach(x=>x.value=sp.value);AUD.playbackRate=+sp.value;};
+  where.appendChild(bar);return bar;}
+function maybeAutoRead(bar){if(bar&&ttsAuto())setTimeout(()=>bar.children[0].click(),300);}
+async function ttsStart(bar,md,kind){
+  ttsStop();const P={bar,stopped:false,paused:false,status:'📝 읽기 대본 만드는 중…',urls:[]};PLAY=P;paintBar(bar);
+  let script;try{script=await spokenScript(md,kind||'해설');}catch(e){if(PLAY===P){P.status='❌ 대본 실패: '+e.message;paintBar(bar);}return;}
+  if(P.stopped)return;
+  for(const eng of ttsEngines()){if(P.stopped)return;P.engine=eng;
+    try{if(eng==='browser')await playBrowser(P,script);else await playCloud(P,script,eng);if(PLAY===P){ttsStop();}return;}
+    catch(e){console.warn('TTS 실패',eng,e);if(P.stopped)return;toast(`🔊 ${eng==='gemini'?'Gemini':eng==='openai'?'OpenAI':'기기'} 음성 실패 → 다른 방법으로`);}}
+  if(PLAY===P){P.status='❌ 음성을 만들 수 없어요';paintBar(bar);}
+}
+async function playCloud(P,script,eng){
+  let chunks=chunkScript(script,eng==='gemini'?700:1500);if(chunks[0]&&chunks[0].length>260)chunks=[...chunkScript(chunks[0],260),...chunks.slice(1)]; /* 첫 소리 빨리 */
+  const gen=eng==='gemini'?geminiTTS:openaiTTS;const jobs=[];
+  const get=i=>jobs[i]||(jobs[i]=gen(chunks[i]));
+  for(let i=0;i<chunks.length;i++){if(P.stopped)return;P.status=`🎧 ${i+1}/${chunks.length} ${i===0?'음성 만드는 중…':''}`;paintBar(P.bar);
+    const blob=await get(i);if(i+1<chunks.length)get(i+1).catch(()=>{});if(P.stopped)return;
+    const url=URL.createObjectURL(blob);P.urls.push(url);P.status=`🔊 ${i+1}/${chunks.length} (${eng==='gemini'?'Gemini':'OpenAI'} ${ttsVoice(eng)})`;paintBar(P.bar);
+    await new Promise((res,rej)=>{AUD.onended=res;AUD.onerror=()=>rej(new Error('재생 실패'));AUD.src=url;AUD.playbackRate=ttsRate();AUD.play().catch(rej);
+      const chk=setInterval(()=>{if(P.stopped){clearInterval(chk);res();}},300);AUD.addEventListener('ended',()=>clearInterval(chk),{once:true});});}
+}
+function playBrowser(P,script){return new Promise((res,rej)=>{if(!window.speechSynthesis)return rej(new Error('이 기기는 음성 읽기를 지원하지 않아요'));
+  const chunks=chunkScript(script,180);let i=0;const v=koVoice();
+  const next=()=>{if(P.stopped)return res();if(i>=chunks.length)return res();const u=new SpeechSynthesisUtterance(chunks[i]);u.lang='ko-KR';if(v)u.voice=v;u.rate=ttsRate();
+    P.status=`🔊 ${i+1}/${chunks.length} (기기 음성${v?' '+v.name:''})`;paintBar(P.bar);u.onend=()=>{i++;next();};u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return res();i++;next();};speechSynthesis.speak(u);};
+  speechSynthesis.cancel();setTimeout(next,50);});}
+// 설정 화면
+function fillTtsVoices(){const e=$('setTtsEngine').value==='auto'?ttsEngines()[0]:$('setTtsEngine').value;const s=$('setTtsVoice');s.replaceChildren();
+  const list=e==='gemini'?GEM_VOICES:e==='openai'?OA_VOICES:(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ko/i.test(v.lang)).map(v=>[v.name,v.name]);
+  if(!list.length)list.push(['','(이 기기의 기본 한국어 음성)']);list.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o);});s.dataset.eng=e;s.value=ttsVoice(e)||list[0][0];if(!s.value)s.selectedIndex=0;}
+function openTtsSettings(){$('setTtsEngine').value=localStorage.getItem(TTSLS.engine)||'auto';$('setTtsAuto').checked=ttsAuto();$('setTtsRate').value=String(ttsRate());fillTtsVoices();}
+function saveTtsSettings(){localStorage.setItem(TTSLS.engine,$('setTtsEngine').value);const s=$('setTtsVoice');if(s.dataset.eng)localStorage.setItem(TTSLS.voice+s.dataset.eng,s.value);
+  localStorage.setItem(TTSLS.auto,$('setTtsAuto').checked?'1':'0');localStorage.setItem(TTSLS.rate,$('setTtsRate').value);document.querySelectorAll('.ttsrate').forEach(x=>x.value=$('setTtsRate').value);}
+$('setTtsEngine').onchange=fillTtsVoices;if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{if(dlgSet.open)fillTtsVoices();};
+$('btnTtsTest').onclick=()=>{ttsUnlock();saveTtsSettings();const box=$('ttsTestBox');box.replaceChildren();const b=addListen(box,'자, 타원 $\\frac{x^2}{25}+\\frac{y^2}{9}=1$ 에서 $a=5$, $b=3$ 이니까 $c=\\sqrt{25-9}=4$ 예요. 정답은 ④ 번이에요.','짧은 예시');b.children[0].click();};
+
 // 시작
 updateBadge();
 if(haveKeys().length)refreshAll(false).then(updateBadge);else setTimeout(()=>{toast('⚙️ 처음 한 번 API 키를 넣어 주세요');openSettings();},500);
+// ===== 🎙️ 대화하며 배우기: AI가 '수업(JSON 세그먼트)'을 만들고, 말하는 순서대로 화이트보드에 식·그림을 띄움 =====
+const WB={convo:[],subject:'',busy:false,stop:false,paused:false,objs:{},view:{xmin:-6,xmax:6,ymin:-4.5,ymax:4.5},seg:-1,rec:null};
+const WB_RULES=`
+[화이트보드 수업 모드] 너는 한나 옆에서 화이트보드에 쓰고 그리면서 말로 설명하는 과외 선생님이다. 반드시 JSON 하나만 출력한다(코드블록·다른 말 금지).
+형식: {"segments":[{"say":"...","show_math":"...","draw_ops":[...]}, ...],"ask_back":"..."}
+- segments 4~10개(후속 질문 답이면 2~6개). 각 say는 1~3문장의 자연스러운 존댓말 '말' 대본: 마크다운·LaTeX·기호 없이 우리말로 수식을 읽는다(25분의 x 제곱, 루트 3, 벡터 AB, 각 FPF 프라임, 90도, 1번 등). 왜 그렇게 하는지 설명한다. 인사말·호칭 없이 바로.
+- show_math: 그 순간 화면에 적을 짧은 판서(마크다운 + LaTeX $...$/$$...$$). 없으면 "".
+- draw_ops: 그 순간 그림에 추가할 것(없으면 []). 그림이 필요 없는 과목이면 항상 []. 좌표는 수학적으로 정확하게 계산해서(소수 둘째 자리) 넣는다. 사용할 수 있는 op:
+  {"op":"axes","xmin":-6,"xmax":6,"ymin":-4,"ymax":4}  (첫 그림에서 범위 지정, 격자·축)
+  {"op":"point","id":"P","x":3.31,"y":2.25,"label":"P"}
+  {"op":"segment","from":"P","to":"F","label":"5","dash":false}   (점 id 또는 {"x":..,"y":..})
+  {"op":"vector","from":"A","to":"B","label":"a"}
+  {"op":"line","from":"A","to":"B"}   (두 점을 지나는 직선, 화면 끝까지)
+  {"op":"circle","cx":0,"cy":0,"r":4}
+  {"op":"ellipse","cx":0,"cy":0,"a":5,"b":3}   (x축 방향 반지름 a, y축 방향 b)
+  {"op":"hyperbola","cx":0,"cy":0,"a":3,"b":4,"dir":"x"}
+  {"op":"parabola","vx":0,"vy":0,"p":2,"dir":"x"}   (dir x: y^2=4px 꼴, y: x^2=4py 꼴)
+  {"op":"graph","y":"x^2-2*x"}   (곱셈은 반드시 *, 사용 가능: sin cos tan sqrt abs exp log pi)
+  {"op":"param","x":"5*cos(t)","y":"3*sin(t)","t0":0,"t1":6.283}
+  {"op":"polygon","points":["P","F","F'"],"fill":true}
+  {"op":"angle","at":"P","from":"F","to":"F'","right":true,"label":"90°"}
+  {"op":"label","x":1,"y":2,"text":"c=4"}
+  {"op":"highlight","id":"P"}   (이미 그린 점 강조)
+  {"op":"clear"}   (그림 지우기)
+  모든 op에 "color" 선택 가능(예 "#dc2626"). 처음 세그먼트에서 기본 도형을 그리고, 말하는 내용에 맞춰 하나씩 추가·강조한다.
+- ask_back: 수업 끝에 한나에게 던질 짧은 확인 질문(말로 읽음).
+- 정답·계산은 끝까지 검산한 뒤에만 말한다.`;
+function wbSys(){return systemPrompt(WB.subject)+WB_RULES;}
+function parseLesson(t){let s=String(t).replace(/```(?:json)?/g,'').trim();const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<0)throw new Error('수업 형식 오류');s=s.slice(a,b+1);
+  let j;try{j=JSON.parse(s);}catch(e){j=JSON.parse(s.replace(/,\s*([}\]])/g,'$1').replace(/[\u0000-\u001f]/g,' '));}
+  if(!Array.isArray(j.segments)||!j.segments.length)throw new Error('수업 내용이 비었어요');return j;}
+// --- 그림 (SVG) ---
+const SVGNS='http://www.w3.org/2000/svg';
+function wbSize(){return {W:360,H:Math.round(360*(WB.view.ymax-WB.view.ymin)/(WB.view.xmax-WB.view.xmin))||270};}
+function X(x){const {W}=wbSize();return (x-WB.view.xmin)/(WB.view.xmax-WB.view.xmin)*W;}
+function Y(y){const {H}=wbSize();return (WB.view.ymax-y)/(WB.view.ymax-WB.view.ymin)*H;}
+function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||$('wbSvg')).appendChild(e);e.classList.add('wbnew');return e;}
+function mkFn(expr,vars){let e=String(expr||'').toLowerCase().replace(/\s+/g,'');if(!e||!/^[0-9a-z+\-*/().,^]*$/.test(e))return null;
+  const ok=['sin','cos','tan','sqrt','abs','pi','exp','log','ln','x','t','e','asin','acos','atan'];if((e.match(/[a-z]+/g)||[]).some(i=>!ok.includes(i)))return null;
+  e=e.replace(/\^/g,'**').replace(/\bln\b/g,'log').replace(/\b(sin|cos|tan|sqrt|abs|exp|log|asin|acos|atan)\b/g,'Math.$1').replace(/\bpi\b/g,'Math.PI').replace(/\be\b/g,'Math.E');
+  try{return new Function(...vars,'"use strict";return ('+e+');');}catch(_){return null;}}
+function P(ref){if(ref&&typeof ref==='object')return {x:+ref.x,y:+ref.y};const o=WB.objs[ref];return o?{x:o.x,y:o.y}:null;}
+function pathFrom(pts){let d='',pen=false;for(const p of pts){if(!p||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[1])>1e4){pen=false;continue;}d+=(pen?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);pen=true;}return d;}
+function txt(x,y,s,color,size){const t=el('text',{x:X(x)+5,y:Y(y)-6,'font-size':size||13,fill:color||'#111','font-family':'serif','font-style':'italic'});t.textContent=s;return t;}
+function resetBoard(){const svg=$('wbSvg');svg.replaceChildren();WB.objs={};const {W,H}=wbSize();svg.setAttribute('viewBox',`0 0 ${W} ${H}`);el('rect',{x:0,y:0,width:W,height:H,fill:'#fff'});}
+function drawOp(o){const c=o.color||'#1f2937',v=WB.view;
+  switch(o.op){
+  case 'clear':resetBoard();break;
+  case 'axes':{WB.view={xmin:+o.xmin||-6,xmax:+o.xmax||6,ymin:+o.ymin||-4.5,ymax:+o.ymax||4.5};resetBoard();const g='#e5e7eb';
+    for(let x=Math.ceil(WB.view.xmin);x<=WB.view.xmax;x++)el('line',{x1:X(x),y1:0,x2:X(x),y2:wbSize().H,stroke:g,'stroke-width':0.6});
+    for(let y=Math.ceil(WB.view.ymin);y<=WB.view.ymax;y++)el('line',{x1:0,y1:Y(y),x2:wbSize().W,y2:Y(y),stroke:g,'stroke-width':0.6});
+    el('line',{x1:0,y1:Y(0),x2:wbSize().W,y2:Y(0),stroke:'#6b7280','stroke-width':1.2});el('line',{x1:X(0),y1:0,x2:X(0),y2:wbSize().H,stroke:'#6b7280','stroke-width':1.2});
+    txt(WB.view.xmax-0.6,0,'x','#6b7280');txt(0,WB.view.ymax-0.5,'y','#6b7280');txt(0,0,'O','#6b7280',11);break;}
+  case 'point':{WB.objs[o.id||o.label]={x:+o.x,y:+o.y,el:el('circle',{cx:X(+o.x),cy:Y(+o.y),r:3.5,fill:o.color||'#4f46e5'})};if(o.label!==undefined)txt(+o.x,+o.y,o.label,o.color||'#111');break;}
+  case 'segment':case 'vector':{const a=P(o.from),b=P(o.to);if(!a||!b)break;const l=el('line',{x1:X(a.x),y1:Y(a.y),x2:X(b.x),y2:Y(b.y),stroke:o.color||(o.op==='vector'?'#dc2626':'#2563eb'),'stroke-width':2,'stroke-dasharray':o.dash?'5,4':'none'});
+    if(o.op==='vector'){const ang=Math.atan2(Y(b.y)-Y(a.y),X(b.x)-X(a.x)),hx=X(b.x),hy=Y(b.y);el('path',{d:`M${hx} ${hy} L${hx-10*Math.cos(ang-0.4)} ${hy-10*Math.sin(ang-0.4)} L${hx-10*Math.cos(ang+0.4)} ${hy-10*Math.sin(ang+0.4)} Z`,fill:o.color||'#dc2626'});}
+    if(o.label){const px=X(b.x)-X(a.x),py=Y(b.y)-Y(a.y),L=Math.hypot(px,py)||1;const t=el('text',{x:(X(a.x)+X(b.x))/2+12*py/L*(py/L<0?-1:1)-4,y:(Y(a.y)+Y(b.y))/2+(Math.abs(py)<1?16:-12*px/L*(py/L<0?-1:1))+4,'font-size':13,fill:o.color||'#2563eb','font-family':'serif','font-style':'italic'});t.textContent=o.label;}break;}
+  case 'line':{const a=P(o.from),b=P(o.to);if(!a||!b)break;const dx=b.x-a.x,dy=b.y-a.y,k=100;el('line',{x1:X(a.x-k*dx),y1:Y(a.y-k*dy),x2:X(a.x+k*dx),y2:Y(a.y+k*dy),stroke:c,'stroke-width':1.4});break;}
+  case 'circle':el('ellipse',{cx:X(+o.cx||0),cy:Y(+o.cy||0),rx:Math.abs(X(+o.r)-X(0)),ry:Math.abs(Y(+o.r)-Y(0)),fill:'none',stroke:c,'stroke-width':1.6});break;
+  case 'ellipse':el('ellipse',{cx:X(+o.cx||0),cy:Y(+o.cy||0),rx:Math.abs(X(+o.a)-X(0)),ry:Math.abs(Y(+o.b)-Y(0)),fill:'none',stroke:c,'stroke-width':1.8});break;
+  case 'hyperbola':{const a=+o.a,b=+o.b,cx=+o.cx||0,cy=+o.cy||0;for(const s of [1,-1]){const pts=[];for(let t=-3;t<=3;t+=0.05){const ch=Math.cosh(t)*s,sh=Math.sinh(t);pts.push(o.dir==='y'?[cx+b*sh,cy+a*ch]:[cx+a*ch,cy+b*sh]);}el('path',{d:pathFrom(pts),fill:'none',stroke:c,'stroke-width':1.8});}break;}
+  case 'parabola':{const p=+o.p||1,vx=+o.vx||0,vy=+o.vy||0,pts=[];for(let s=-12;s<=12;s+=0.1){pts.push(o.dir==='y'?[vx+s,vy+s*s/(4*p)]:[vx+s*s/(4*p),vy+s]);}el('path',{d:pathFrom(pts),fill:'none',stroke:c,'stroke-width':1.8});break;}
+  case 'graph':{const f=mkFn(o.y,['x']);if(!f)break;const pts=[];const st=(v.xmax-v.xmin)/300;for(let x=v.xmin;x<=v.xmax;x+=st){let y;try{y=f(x);}catch(_){y=NaN;}pts.push([x,y]);}el('path',{d:pathFrom(pts),fill:'none',stroke:c,'stroke-width':1.8});break;}
+  case 'param':{const fx=mkFn(o.x,['t']),fy=mkFn(o.y,['t']);if(!fx||!fy)break;const t0=+o.t0||0,t1=o.t1!==undefined?+o.t1:6.2832,pts=[];for(let i=0;i<=300;i++){const t=t0+(t1-t0)*i/300;try{pts.push([fx(t),fy(t)]);}catch(_){}}el('path',{d:pathFrom(pts),fill:'none',stroke:c,'stroke-width':1.8});break;}
+  case 'polygon':{const ps=(o.points||[]).map(P).filter(Boolean);if(ps.length<3)break;el('polygon',{points:ps.map(p=>X(p.x)+','+Y(p.y)).join(' '),fill:o.fill===false?'none':(o.color||'#6366f1'),'fill-opacity':0.15,stroke:o.color||'#6366f1','stroke-width':1.4});break;}
+  case 'angle':{const A=P(o.at),B=P(o.from),C=P(o.to);if(!A||!B||!C)break;const r=16,a1=Math.atan2(Y(B.y)-Y(A.y),X(B.x)-X(A.x)),a2=Math.atan2(Y(C.y)-Y(A.y),X(C.x)-X(A.x)),cx=X(A.x),cy=Y(A.y),col=o.color||'#dc2626';
+    if(o.right){const u=[Math.cos(a1),Math.sin(a1)],w=[Math.cos(a2),Math.sin(a2)],s=11;el('path',{d:`M${cx+u[0]*s} ${cy+u[1]*s} L${cx+(u[0]+w[0])*s} ${cy+(u[1]+w[1])*s} L${cx+w[0]*s} ${cy+w[1]*s}`,fill:'none',stroke:col,'stroke-width':1.6});}
+    else{let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;el('path',{d:`M${cx+r*Math.cos(a1)} ${cy+r*Math.sin(a1)} A${r} ${r} 0 0 ${d>0?1:0} ${cx+r*Math.cos(a2)} ${cy+r*Math.sin(a2)}`,fill:'none',stroke:col,'stroke-width':1.6});}
+    if(o.label){const m=(a1+a2)/2;const t=el('text',{x:cx+28*Math.cos(m)-8,y:cy+28*Math.sin(m)+4,'font-size':12,fill:col});t.textContent=o.label;}break;}
+  case 'label':{const t=el('text',{x:X(+o.x),y:Y(+o.y),'font-size':13,fill:c});t.textContent=o.text||'';break;}
+  case 'highlight':{const ob=WB.objs[o.id];if(ob){el('circle',{cx:X(ob.x),cy:Y(ob.y),r:9,fill:'none',stroke:o.color||'#f59e0b','stroke-width':3,class:'wbpulse'});}break;}
+  }}
+function applyOps(ops){$('wbFigWrap').style.display='';document.querySelectorAll('#wbSvg .wbnew').forEach(e=>e.classList.remove('wbnew'));for(const o of ops||[]){try{drawOp(o);}catch(e){console.warn('draw',o,e);}}}
+// --- 판서 + 진행 ---
+function wbCard(html,cls){const d=document.createElement('div');d.className='wbstep '+(cls||'');d.innerHTML=html;$('wbSteps').appendChild(d);return d;}
+function wbStatus(s){$('wbStatus').innerHTML=s||'';}
+function wbButtons(){const playing=WB.busy;$('wbTalk').textContent=playing?'✋ 잠깐! (말하기)':(WB.rec?'⏹ 다 말했어요':'🎤 말하기');$('wbTalk').classList.toggle('on',!!WB.rec);
+  $('wbPause').style.display=$('wbStop').style.display=playing?'':'none';$('wbPause').textContent=WB.paused?'▶ 계속':'⏸';}
+async function segAudio(text){for(const eng of ttsEngines()){try{if(eng==='gemini')return {eng,blob:await geminiTTS(text)};if(eng==='openai')return {eng,blob:await openaiTTS(text)};return {eng:'browser'};}catch(e){console.warn('seg tts',eng,e);}}return {eng:'none'};}
+function waitResume(){return new Promise(r=>{const t=setInterval(()=>{if(!WB.paused||WB.stop){clearInterval(t);r();}},200);});}
+async function speakSeg(job,text){const a=await job;if(WB.stop)return;
+  if(a.blob){const url=URL.createObjectURL(a.blob);await new Promise(res=>{AUD.onended=res;AUD.onerror=res;AUD.src=url;AUD.playbackRate=ttsRate();AUD.play().catch(res);const chk=setInterval(()=>{if(WB.stop){clearInterval(chk);try{AUD.pause();}catch(_){}res();}},200);AUD.addEventListener('ended',()=>clearInterval(chk),{once:true});});URL.revokeObjectURL(url);return;}
+  if(a.eng==='browser'&&window.speechSynthesis){await new Promise(res=>{const parts=chunkScript(text,180);let i=0;const v=koVoice();const nx=()=>{if(WB.stop||i>=parts.length)return res();const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ko-KR';if(v)u.voice=v;u.rate=ttsRate();u.onend=nx;u.onerror=()=>res();speechSynthesis.speak(u);};nx();});return;}
+  await new Promise(r=>setTimeout(r,Math.min(9000,400+text.length*90)));}
+async function playLesson(L){
+  WB.busy=true;WB.stop=false;WB.paused=false;wbButtons();
+  const segs=L.segments.slice();if(L.ask_back)segs.push({say:L.ask_back,show_math:'',draw_ops:[],ask:true});
+  const jobs=[];const job=i=>jobs[i]||(jobs[i]=segAudio(segs[i].say||''));
+  wbStatus('🎧 목소리 준비 중<span class="dots"></span>');job(0);
+  for(let i=0;i<segs.length;i++){if(WB.stop)break;if(WB.paused)await waitResume();if(WB.stop)break;const s=segs[i];
+    await job(i);if(i+1<segs.length)job(i+1);if(WB.stop)break;
+    document.querySelectorAll('.wbstep.now').forEach(e=>e.classList.remove('now'));
+    const card=wbCard((s.ask?'<b>🙋 </b>':'')+(s.show_math?render(s.show_math):'')+`<div class="wbsay">🗣️ ${esc(s.say||'')}</div>`,'now'+(s.ask?' ask':''));
+    applyOps(s.draw_ops);card.scrollIntoView({behavior:'smooth',block:'end'});
+    wbStatus(`🔊 ${i+1}/${segs.length}`);await speakSeg(job(i),s.say||'');}
+  WB.busy=false;const stopped=WB.stop;WB.stop=false;wbButtons();
+  if(!stopped){wbStatus('💬 궁금한 걸 말하거나 적어 주세요. (🎤 말하기)');if($('wbHands').checked)setTimeout(()=>{if(!WB.busy&&!WB.rec)wbRecord(true);},600);}
+}
+function wbStop(){WB.stop=true;WB.paused=false;try{AUD.pause();}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+async function wbAsk(text,imgs,first){
+  if(!haveKeys().length){openSettings();return;}
+  if(WB.busy)wbStop();
+  WB.convo.push({role:'user',text,images:(imgs||[]).map(({mime,data})=>({mime,data}))});
+  wbStatus('🤔 수업 준비 중<span class="dots"></span> <span class="hint"><span class="secs"></span></span>');$('wbSend').disabled=true;
+  try{let raw=null;
+    if(!first){for(const c of fastModels()){try{raw=await streamCall(c.p,c.m,WB.convo,visOf(c.p,c.m),()=>{},wbSys());parseLesson(raw);break;}catch(e){raw=null;}}}
+    if(!raw)raw=(await callAI(null,null,WB.convo,wbSys())).text;
+    const L=parseLesson(raw);WB.convo.push({role:'assistant',text:JSON.stringify(L)});
+    await playLesson(L);
+  }catch(e){WB.convo.pop();wbStatus('<span class="err">❌ '+esc(e.message)+'</span>');}
+  finally{$('wbSend').disabled=false;}
+}
+// --- 마이크: 탭해서 말하기 / 핸즈프리(조용해지면 자동 종료) ---
+async function wbRecord(auto){
+  if(WB.rec){WB.rec.stop();return;}
+  if(!sttEngine()){toast('🎤 음성 입력은 Gemini 또는 GPT 키가 필요해요');return;}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){toast('🎤 마이크 권한이 필요해요');return;}
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  const r=new MediaRecorder(stream,mime?{mimeType:mime}:{});const chunks=[];r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  let ac,iv,heard=false,quiet=0;const t0=Date.now();
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);
+    iv=setInterval(()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf)s+=(v-128)*(v-128);const rms=Math.sqrt(s/buf.length);
+      if(rms>6){heard=true;quiet=0;}else quiet+=100;$('wbLevel').style.width=Math.min(100,rms*4)+'%';
+      if(auto&&((heard&&quiet>1600)||(!heard&&Date.now()-t0>8000)||Date.now()-t0>45000))r.stop();},100);}catch(_){}
+  r.onstop=async()=>{clearInterval(iv);try{ac&&ac.close();}catch(_){}stream.getTracks().forEach(t=>t.stop());WB.rec=null;wbButtons();$('wbLevel').style.width='0';
+    if(auto&&!heard){wbStatus('💬 말이 안 들렸어요. 🎤 말하기를 눌러 주세요.');return;}
+    wbStatus('🎧 받아쓰는 중<span class="dots"></span>');
+    try{const t=(await transcribe(new Blob(chunks,{type:r.mimeType||mime||'audio/webm'}))).trim();if(!t){wbStatus('💬 다시 말해 주세요.');return;}
+      wbCard('🙋 '+esc(t),'me');wbAsk(t,[]);}catch(e){wbStatus('<span class="err">❌ '+esc(e.message)+'</span>');}};
+  r.start(250);WB.rec=r;wbButtons();wbStatus(auto?'🎙️ 듣고 있어요… (말을 멈추면 자동으로 보내요)':'🎙️ 듣고 있어요… 다 말하면 ⏹ 눌러 주세요');
+}
+$('wbTalk').onclick=()=>{ttsUnlock();if(WB.busy){wbStop();setTimeout(()=>wbRecord(false),150);return;}wbRecord(false);};
+$('wbPause').onclick=()=>{WB.paused=!WB.paused;if(WB.paused){try{AUD.pause();}catch(_){}try{speechSynthesis.pause();}catch(_){}}else{if(AUD.src&&AUD.currentTime>0&&!AUD.ended)AUD.play().catch(()=>{});try{speechSynthesis.resume();}catch(_){}}wbButtons();};
+$('wbStop').onclick=()=>{wbStop();wbStatus('⏹ 멈췄어요. 궁금한 걸 말하거나 적어 주세요.');};
+$('wbSend').onclick=()=>{ttsUnlock();const t=$('wbText').value.trim();if(!t)return;$('wbText').value='';
+  if(!WB.convo.length){wbStart(t);return;}wbCard('🙋 '+esc(t),'me');wbAsk(t,[]);};
+$('wbText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('wbSend').click();}});
+function wbStart(text){const imgs=images.slice();images=[];renderThumbs();
+  wbStop();WB.convo=[];WB.subject=$('subject').value||'';$('wbSteps').replaceChildren();WB.view={xmin:-6,xmax:6,ymin:-4.5,ymax:4.5};resetBoard();$('wbFigWrap').style.display='none';
+  wbCard('📌 '+esc(text||'(사진 문제)'),'me');
+  wbAsk(`다음 문제를 화이트보드 수업으로 처음부터 설명해 주세요. 첫 세그먼트에서 문제 상황을 정리하고(그림이 필요한 문제면 axes와 기본 도형), 단계마다 판서와 그림을 추가하고, 마지막에 정답을 분명히 말해 주세요.\n\n문제:\n${text||'(첨부한 사진의 문제)'}`,imgs,true);}
+$('wbBegin').onclick=()=>{ttsUnlock();const t=$('wbText').value.trim();
+  if(!t&&!images.length){const last=convo.find(m=>m.role==='user');if(last&&current){images=(last.images||[]).map(im=>({...im,url:'data:'+im.mime+';base64,'+im.data}));wbStart(current.title);return;}toast('문제를 적거나 📷 사진을 넣어 주세요');return;}
+  $('wbText').value='';wbStart(t);};
+$('wbCam').onclick=()=>$('fileCam').click();
+
 </script>
 </body>
 </html>
