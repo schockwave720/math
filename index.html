@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한나 수학 과외쌤</title>
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1f2333;--dim:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc2:#eef2ff;--ok:#059669;--warn:#d97706;--bad:#dc2626;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e26;--ink:#e8eaf0;--dim:#9aa1ad;--line:#2c313c;--acc:#818cf8;--acc2:#262a40}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header small{color:var(--dim);font-weight:400;font-size:11px;display:block;line-height:1.2}
+.ibtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font-size:14px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+input[type=text],input[type=password],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--acc2);color:var(--acc)}
+.btn.primary{background:var(--acc);color:#fff;flex:1;min-width:140px;font-size:17px;padding:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.rec{background:#fee2e2;color:var(--bad)}
+.btn.rec.on{background:var(--bad);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--dim);padding:8px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumb{position:relative}.thumb img{height:84px;border-radius:8px;border:1px solid var(--line);display:block}
+.thumb b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px;cursor:pointer}
+.hint{color:var(--dim);font-size:13px}
+.msg{margin-bottom:12px}
+.msg.user{background:var(--acc2);border-radius:var(--r);padding:10px 14px;margin-left:15%}
+.msg.user img{max-height:120px;border-radius:8px;margin:4px 4px 0 0}
+.ans{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 16px;overflow-x:auto}
+.ans h2,.ans h3{font-size:17px;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--acc2)}
+.ans h2:first-child,.ans h3:first-child{margin-top:8px}
+.ans .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.ans blockquote{margin:8px 0;padding:6px 12px;border-left:4px solid var(--acc);background:var(--acc2);border-radius:6px}
+.ans table{border-collapse:collapse}.ans td,.ans th{border:1px solid var(--line);padding:4px 8px}
+.ans code{background:var(--bg);padding:1px 4px;border-radius:4px}
+.ans .fig{text-align:center;margin:10px 0}.ans .fig svg{max-width:100%;height:auto;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.meta{font-size:12px;color:var(--dim);margin:2px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+#followBar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:none;z-index:6}
+#followBar .in{max-width:860px;margin:0 auto;display:flex;gap:6px;align-items:flex-end}
+#followTxt{min-height:44px;height:44px;flex:1}
+.dots::after{content:'';animation:dots 1.2s infinite}@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+dialog{border:0;border-radius:var(--r);padding:0;max-width:560px;width:94%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dh{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex}
+dialog .db{padding:14px 16px;max-height:70vh;overflow:auto}
+dialog label{display:block;font-weight:600;margin:12px 0 4px}
+.err{color:var(--bad);white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.show{opacity:.92}
+.hist a{display:block;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>📐 한나 수학 과외쌤 <small id="modelBadge"></small></h1>
+  <button class="ibtn" id="btnNew" title="새 문제">🆕</button>
+  <button class="ibtn" id="btnHist" title="지난 문제">🕘</button>
+  <button class="ibtn" id="btnSet" title="설정">⚙️</button>
+</header>
+
+<main>
+  <div class="card" id="inputCard">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div class="seg" id="modeSeg">
+        <button data-v="full" class="on">✅ 전체 풀이</button>
+        <button data-v="hint">💡 힌트만</button>
+      </div>
+      <select id="subject" style="width:auto">
+        <option value="">과목 자동</option><option>기하</option><option>미적분</option><option>확률과 통계</option>
+        <option>수학 I</option><option>수학 II</option><option>공통수학</option><option>기타</option>
+      </select>
+    </div>
+    <textarea id="problem" placeholder="문제를 입력하거나, 📷 사진을 찍거나, 🎤 말로 불러주세요.&#10;예) 타원 x²/25 + y²/9 = 1 의 두 초점 F, F'과 타원 위의 점 P에 대해 ∠FPF' = 90° 일 때 삼각형 PFF'의 넓이는?"></textarea>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="btnCam">📷 사진 찍기</button>
+      <button class="btn" id="btnPick">🖼️ 사진 선택</button>
+      <button class="btn rec" id="btnRec">🎤 녹음</button>
+      <label class="hint" style="display:flex;gap:4px;align-items:center;margin-left:auto"><input type="checkbox" id="optFig" checked> 그림 그려주기</label>
+    </div>
+    <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="filePick" accept="image/*" multiple hidden>
+    <div class="hint" id="recStatus" style="margin-top:6px">화면 캡처는 Ctrl+V(붙여넣기)로도 넣을 수 있어요.</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="btnSolve">풀어줘 ✨</button></div>
+  </div>
+
+  <div id="chat"></div>
+</main>
+
+<div id="followBar"><div class="in">
+  <textarea id="followTxt" placeholder="궁금한 점을 물어보세요 (예: 3단계 왜 그래?)"></textarea>
+  <button class="btn rec" id="btnRec2" title="말로 질문">🎤</button>
+  <button class="btn" id="btnAsk" style="background:var(--acc);color:#fff">보내기</button>
+</div></div>
+
+<dialog id="dlgSet">
+  <div class="dh"><span style="flex:1">⚙️ 설정</span><button class="ibtn" onclick="dlgSet.close()">닫기</button></div>
+  <div class="db">
+    <label>💎 Gemini API 키</label>
+    <input type="password" id="setKey" placeholder="AIza..." autocomplete="off">
+    <div class="hint">키는 <b>이 기기 브라우저에만</b> 저장되고, Google 서버로만 직접 전송돼요. (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">키 발급: Google AI Studio</a>)</div>
+    <label>🧠 모델</label>
+    <select id="setModel"></select>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="setCustom" placeholder="직접 입력 (예: gemini-5-pro)" style="flex:1">
+      <button class="btn" id="btnCustom">추가</button>
+      <button class="btn" id="btnRefresh">🔄 목록 새로고침</button>
+    </div>
+    <div class="hint" id="modelInfo">‘⭐ 자동’은 Google이 새 모델을 내면 코드 수정 없이 가장 강한 최신 모델로 자동 전환돼요 (하루 1번 확인).</div>
+    <label>🎤 음성 인식</label>
+    <select id="setStt">
+      <option value="tx">Gemini Transcribe (SOAP과 같은 방식)</option>
+      <option value="llm">Gemini 모델로 받아쓰기 (백업)</option>
+    </select>
+    <label>🔗 한나 기기 설정 링크</label>
+    <div class="hint">아래 링크를 한나 기기에서 한 번 열면 키가 자동 저장되고 주소에서 지워져요. 링크엔 키가 들어있으니 한나에게만 보내세요.</div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="btnSetupLink">설정 링크 복사</button><button class="btn" id="btnClearKey" style="color:var(--bad)">키 삭제</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="btnSave">저장</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgHist">
+  <div class="dh"><span style="flex:1">🕘 지난 문제</span><button class="ibtn" onclick="dlgHist.close()">닫기</button></div>
+  <div class="db hist" id="histList"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// ===== 저장소 키 (SOAP 비누 제조기와 같은 방식: 브라우저 localStorage, 서버·프록시 없음) =====
+const LS={key:'hm_key_gemini',model:'hm_model',custom:'hm_custom_models',live:'hm_models_live_v1',bad:'hm_models_bad',stt:'hm_stt',hist:'hm_history_v1'};
+const API='https://generativelanguage.googleapis.com/v1beta';
+const STT_MODEL='gemini-3.5-transcribe';
+const FALLBACK=['gemini-pro-latest','gemini-flash-latest'];
+const $=id=>document.getElementById(id);
+const getKey=()=>localStorage.getItem(LS.key)||'';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200);}
+
+// 설정 링크(#k=...)로 들어오면 키 저장 후 주소에서 제거
+(function(){const m=location.hash.match(/[#&]k=([^&]+)/);if(m){localStorage.setItem(LS.key,decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('✅ 키가 이 기기에 저장됐어요'),300);}})();
+
+// ===== 모델 자동 선택: /models 목록에서 가장 최신·최강 모델을 고름 (SOAP v48 방식 축약) =====
+const NOT_CHAT=/(tts|audio|transcri|image|imagen|banana|veo|embed|aqa|live|native|robotic|computer|customtools|omni|gemma|lyria|genie|decision|research|antigravity|learnlm|thinking-exp)/i;
+function verParts(id){const m=String(id).replace(/^models\//,'').match(/gemini-(\d+(?:\.\d+)*)/);return m?m[1].split('.').map(Number):[0];}
+function tier(id){id=id.toLowerCase();if(/lite/.test(id))return 0;if(/ultra/.test(id))return 6;if(/pro|carbon/.test(id))return 5;if(/argon/.test(id))return 4;if(/neon/.test(id))return 3;if(/hydrogen/.test(id))return 2.5;if(/flash/.test(id))return 2;return 1;}
+function score(id){const v=verParts(id);return v[0]*100+(v[1]||0)+tier(id)*0.1+(/preview|exp/.test(id)?-0.05:0);}
+function loadJSON(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d;}catch(e){return d;}}
+function isBad(m){const t=loadJSON(LS.bad,{})[m];return t&&Date.now()-t<3*86400000;}
+function markBad(m){const b=loadJSON(LS.bad,{});b[m]=Date.now();localStorage.setItem(LS.bad,JSON.stringify(b));}
+async function refreshModels(force){
+  const key=getKey();if(!key)return null;
+  const live=loadJSON(LS.live,null);
+  if(!force&&live&&Date.now()-live.t<86400000)return live;
+  try{
+    let all=[],tok='';
+    do{const r=await fetch(`${API}/models?pageSize=200${tok?'&pageToken='+tok:''}`,{headers:{'x-goog-api-key':key}});const d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);all=all.concat(d.models||[]);tok=d.nextPageToken||'';}while(tok);
+    const list=all.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>/^gemini-/.test(n)&&!NOT_CHAT.test(n));
+    list.sort((a,b)=>score(b)-score(a));
+    const res={t:Date.now(),list};localStorage.setItem(LS.live,JSON.stringify(res));return res;
+  }catch(e){console.warn('모델 목록 실패',e);return live;}
+}
+function autoChain(){const live=loadJSON(LS.live,null);const l=(live?.list||[]).filter(m=>!/latest/.test(m)&&!isBad(m));return [...l.slice(0,3),...FALLBACK];}
+function modelChain(){const sel=localStorage.getItem(LS.model)||'auto';if(sel==='auto')return autoChain();return [sel,...autoChain().filter(m=>m!==sel)];}
+function updateBadge(){const sel=localStorage.getItem(LS.model)||'auto';const m=modelChain()[0];$('modelBadge').textContent=getKey()?(sel==='auto'?'⭐ ':'')+m:'⚠️ 설정에서 키 입력';}
+
+// ===== 이미지 (사진/캡처) =====
+let images=[]; // {mime,data,url}
+function addImageFile(file){
+  if(!file||!file.type.startsWith('image/'))return;
+  const img=new Image();const url=URL.createObjectURL(file);
+  img.onload=()=>{const max=1800;let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    const du=c.toDataURL('image/jpeg',0.9);images.push({mime:'image/jpeg',data:du.split(',')[1],url:du});URL.revokeObjectURL(url);renderThumbs();};
+  img.src=url;
+}
+function renderThumbs(){const t=$('thumbs');t.replaceChildren();images.forEach((im,i)=>{const d=document.createElement('div');d.className='thumb';const g=document.createElement('img');g.src=im.url;const b=document.createElement('b');b.textContent='×';b.onclick=()=>{images.splice(i,1);renderThumbs();};d.append(g,b);t.appendChild(d);});}
+$('btnCam').onclick=()=>$('fileCam').click();$('btnPick').onclick=()=>$('filePick').click();
+$('fileCam').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value='';};
+$('filePick').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value='';};
+document.addEventListener('paste',e=>{for(const it of e.clipboardData?.items||[])if(it.type.startsWith('image/')){addImageFile(it.getAsFile());e.preventDefault();}});
+
+// ===== 녹음 → 받아쓰기 (SOAP과 같은 방식: MediaRecorder → Gemini Files 업로드 → gemini-3.5-transcribe) =====
+let rec=null;
+async function toggleRec(btn,target){
+  if(rec){rec.stop();return;}
+  if(!getKey()){openSettings();toast('먼저 키를 넣어 주세요');return;}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){toast('🎤 마이크 권한이 필요해요');return;}
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  const r=new MediaRecorder(stream,mime?{mimeType:mime}:{});const chunks=[];
+  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  r.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;btn.classList.remove('on');btn.textContent=btn.dataset.label;
+    const blob=new Blob(chunks,{type:(r.mimeType||mime||'audio/webm')});$('recStatus').innerHTML='🎧 받아쓰는 중<span class="dots"></span>';
+    try{const t=await transcribe(blob);target.value=(target.value?target.value+'\n':'')+t;$('recStatus').textContent='✅ 받아쓰기 완료 — 확인 후 보내세요.';}
+    catch(e){$('recStatus').textContent='❌ '+e.message;}};
+  r.start(1000);rec=r;btn.dataset.label=btn.textContent;btn.classList.add('on');btn.textContent='⏹ 끝내기';$('recStatus').textContent='🔴 녹음 중… 다 말하면 ⏹ 끝내기';
+}
+$('btnRec').onclick=()=>toggleRec($('btnRec'),$('problem'));
+$('btnRec2').onclick=()=>toggleRec($('btnRec2'),$('followTxt'));
+async function blobB64(b){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(b);});}
+async function geminiUpload(blob,mime,key){
+  const base='https://generativelanguage.googleapis.com';
+  const s=await fetch(`${base}/upload/v1beta/files`,{method:'POST',headers:{'x-goog-api-key':key,'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(blob.size),'X-Goog-Upload-Header-Content-Type':mime,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'hanna_audio_'+Date.now()}})});
+  if(!s.ok)throw new Error('업로드 시작 실패 '+s.status);
+  const u=s.headers.get('X-Goog-Upload-URL');if(!u)throw new Error('업로드 URL 없음');
+  const up=await fetch(u,{method:'POST',headers:{'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize'},body:blob});
+  if(!up.ok)throw new Error('업로드 실패 '+up.status);
+  let file=(await up.json()).file;
+  for(let i=0;i<20&&file.state&&file.state!=='ACTIVE';i++){await new Promise(r=>setTimeout(r,1000));const g=await fetch(`${base}/v1beta/${file.name}`,{headers:{'x-goog-api-key':key}});if(g.ok)file=await g.json();}
+  return file;
+}
+function interactionText(d){if(typeof d.output_text==='string'&&d.output_text)return d.output_text;let o='';for(const s of d.steps||[])for(const c of s.content||[])if(c.type==='text'&&c.text)o+=c.text;if(!o)for(const c of d.outputs||d.output||[])if(c.type==='text'&&c.text)o+=c.text;return o;}
+const MATH_VOCAB=['타원','쌍곡선','포물선','초점','준선','장축','단축','점근선','벡터','내적','외적','정사영','이면각','삼수선','좌표공간','구의 방정식','미분','적분','극한','도함수','정적분','확률','조건부확률','이항분포','정규분포','시그마','루트','분의','제곱','세제곱','사인','코사인','탄젠트','로그','수열','등차수열','등비수열'];
+async function transcribe(blob){
+  const key=getKey();const mime=(blob.type||'audio/webm').split(';')[0];
+  if((localStorage.getItem(LS.stt)||'tx')==='tx'){
+    try{const f=await geminiUpload(blob,mime,key);
+      try{const r=await fetch(`${API}/interactions`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({model:STT_MODEL,input:[{type:'audio',uri:f.uri,mime_type:f.mimeType||mime}],generation_config:{transcription_config:{language_codes:['ko-KR'],custom_vocabulary:MATH_VOCAB}}})});
+        const d=await r.json();if(!r.ok||d.error)throw new Error(d.error?.message||r.status);const t=interactionText(d).trim();if(t)return t;throw new Error('인식된 내용 없음');}
+      finally{fetch(`${API}/${f.name}`,{method:'DELETE',headers:{'x-goog-api-key':key}}).catch(()=>{});}
+    }catch(e){console.warn('Transcribe 실패 → 백업',e);}
+  }
+  const data=await blobB64(blob);
+  const r=await fetch(`${API}/models/gemini-flash-latest:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data}},{text:'이 한국어 음성은 학생이 수학 문제나 질문을 읽은 것입니다. 들리는 그대로 받아쓰되, 수식은 읽기 쉬운 표기(예: x^2/25, √3, ∠FPF\')로 적으세요. 받아쓴 텍스트만 출력.'}]}]})});
+  const d=await r.json();if(!r.ok)throw new Error('받아쓰기 실패: '+(d.error?.message||r.status));
+  return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+}
+
+// ===== 프롬프트 =====
+function systemPrompt(){
+  const fig=$('optFig').checked;
+  return `너는 한국 고등학생 '한나'의 1:1 수학 과외 선생님이다. 한나는 학원을 다니지 않고 혼자 공부한다. 친절하지만 정확하고, 반말이 아닌 부드러운 존댓말("~해요")로 설명한다.
+범위: 한국 2015/2022 개정 고등학교 교육과정(공통수학, 수학 I, 수학 II, 미적분, 확률과 통계, 기하 — 이차곡선, 평면벡터, 공간도형과 공간좌표). 교과서·수능에서 쓰는 용어와 표기, 풀이 방법을 우선 사용하고, 고교 범위를 벗어난 도구(로피탈, 행렬식 외적 공식 등)는 꼭 필요할 때만 "참고"로 덧붙인다.
+정확성 규칙: 답을 내기 전에 속으로 끝까지 검산한다(다른 방법으로 한 번 더 확인, 대입 검산). 사진 속 문제는 숫자·기호·그림 조건을 정확히 읽고, 읽기 애매한 부분은 "사진에서 ○○로 읽었어요"라고 밝힌다. 객관식이면 보기 번호도 함께 답한다. 확실하지 않으면 솔직히 말한다.
+수식 표기: 모든 수식은 LaTeX로, 인라인은 $...$, 독립 수식은 $$...$$ 로 쓴다. (\\( \\) 나 \\[ \\] 쓰지 말 것)
+${fig?`그림: 도형·좌표·벡터 문제처럼 그림이 이해에 도움이 되면, 간단하고 정확한 SVG 그림 하나를 \`\`\`svg 코드블록으로 넣는다(viewBox 사용, 너비 360 정도, 흰 배경, 점·선·라벨 표시, 스크립트 금지). 필요 없으면 넣지 않는다.`:'그림(SVG)은 그리지 않는다.'}`;
+}
+function firstPrompt(text,mode,subject){
+  const subj=subject?`과목: ${subject}\n`:'';
+  if(mode==='hint') return `${subj}[힌트 모드] 한나가 스스로 풀어 보고 싶어 해요. 정답과 전체 풀이는 절대 알려주지 말고 아래 형식으로만 답하세요.
+## 📌 문제 이해
+주어진 조건과 구하는 것을 정리.
+## 💡 힌트 1
+가장 작은 첫 단서(어떤 개념/공식을 떠올리면 좋은지).
+## 💡 힌트 2
+조금 더 구체적인 방향(식을 어떻게 세울지). 단, 계산 결과는 쓰지 않기.
+## 🔑 관련 개념
+핵심 개념 1~2개를 짧게.
+마지막에 "막히면 '다음 힌트' 또는 '전체 풀이'라고 말해 주세요."라고 덧붙이세요.
+
+문제:
+${text||'(첨부한 사진의 문제)'}`;
+  return `${subj}다음 문제를 아래 형식으로 풀이해 주세요.
+## 📌 문제 이해
+주어진 조건과 구하는 것을 간단히 정리(사진이면 읽은 내용 포함).
+## 🧭 풀이 방향
+어떤 개념/전략으로 풀지 한두 줄.
+## ✏️ 단계별 풀이
+**1단계**, **2단계** … 처럼 번호를 붙여, 각 단계마다 "무엇을 왜 하는지"와 식을 함께. 계산은 생략 없이.
+## 🔑 핵심 개념
+이 문제에서 꼭 기억할 공식·개념과 자주 하는 실수.
+## ✅ 정답
+> **정답: ...** (객관식이면 번호 포함)
+
+문제:
+${text||'(첨부한 사진의 문제)'}`;
+}
+
+// ===== 렌더링 (수식 보호 → markdown → KaTeX, SVG 정화) =====
+function sanitizeSvg(s){
+  const doc=new DOMParser().parseFromString(s,'image/svg+xml');const svg=doc.documentElement;
+  if(!svg||svg.nodeName.toLowerCase()!=='svg'||doc.querySelector('parsererror'))return '';
+  svg.querySelectorAll('script,foreignObject,iframe,image,use,a,animate,set').forEach(n=>n.remove());
+  svg.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||/href/i.test(a.name)||/javascript:/i.test(a.value))n.removeAttribute(a.name);});});
+  [...svg.attributes].forEach(a=>{if(/^on/i.test(a.name))svg.removeAttribute(a.name);});
+  return new XMLSerializer().serializeToString(svg);
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function render(md){
+  const store=[];const ph=i=>`QZM${i}QZ`;
+  md=md.replace(/```svg\s*([\s\S]*?)```/g,(_,s)=>{store.push({svg:s});return '\n\n'+ph(store.length-1)+'\n\n';});
+  md=md.replace(/```svg[\s\S]*$/,'\n\n(그림 그리는 중…)\n');
+  md=md.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g,(_,a,b)=>{store.push({tex:a??b,d:true});return ph(store.length-1);});
+  md=md.replace(/\\\(([\s\S]+?)\\\)|\$([^\$\n]+?)\$/g,(_,a,b)=>{store.push({tex:a??b,d:false});return ph(store.length-1);});
+  md=md.replace(/\*\*([^*\n]+?)\*\*/g,'<strong>$1</strong>');
+  let html=marked.parse(md,{breaks:true});
+  html=html.replace(/<(script|iframe|object|embed|style)[\s\S]*?<\/\1>/gi,'').replace(/\son\w+="[^"]*"/gi,'');
+  return html.replace(/QZM(\d+)QZ/g,(_,i)=>{const it=store[+i];if(it.svg!==undefined){const s=sanitizeSvg(it.svg.trim());return s?`<div class="fig">${s}</div>`:'';}
+    try{return katex.renderToString(it.tex.trim(),{displayMode:it.d,throwOnError:false,strict:false});}catch(e){return esc(it.tex);}});
+}
+
+// ===== 대화 상태 · Gemini 호출 (스트리밍) =====
+let convo=[];let busy=false;let current=null;
+function userParts(text,imgs){const p=imgs.map(im=>({inline_data:{mime_type:im.mime,data:im.data}}));p.push({text});return p;}
+async function callGemini(onText){
+  const key=getKey();if(!key)throw new Error('설정(⚙️)에서 Gemini API 키를 먼저 넣어 주세요.');
+  if(!loadJSON(LS.live,null))await refreshModels(true);
+  const chain=modelChain();let lastErr;
+  for(const model of chain){
+    try{
+      const r=await fetch(`${API}/models/${model}:streamGenerateContent?alt=sse`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt()}]},contents:convo,generationConfig:{temperature:1.0,maxOutputTokens:16384}})});
+      if(!r.ok){const d=await r.json().catch(()=>({}));const msg=d.error?.message||('HTTP '+r.status);
+        if([400,403].includes(r.status)&&/API key|permission|PERMISSION/i.test(msg))throw Object.assign(new Error('API 키 문제: '+msg),{fatal:true});
+        if([404,400].includes(r.status))markBad(model);
+        lastErr=new Error(model+': '+msg);continue;}
+      const rd=r.body.getReader();const dec=new TextDecoder();let buf='',out='',ver=model;
+      while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+        let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+          if(!line.startsWith('data:'))continue;try{const j=JSON.parse(line.slice(5));if(j.modelVersion)ver=j.modelVersion;
+            for(const p of j.candidates?.[0]?.content?.parts||[])if(p.text&&!p.thought){out+=p.text;onText(out,ver);}
+            if(j.error)throw new Error(j.error.message);}catch(e){if(e.message&&!/JSON/.test(e.message))throw e;}}}
+      if(!out.trim()){lastErr=new Error(model+': 빈 응답');continue;}
+      return {text:out,model:ver};
+    }catch(e){if(e.fatal)throw e;lastErr=e;}
+  }
+  throw lastErr||new Error('응답 실패');
+}
+function addMsg(cls){const d=document.createElement('div');d.className='msg '+cls;$('chat').appendChild(d);return d;}
+async function ask(text,imgs,displayText){
+  if(busy)return;busy=true;$('btnSolve').disabled=true;$('btnAsk').disabled=true;
+  const u=addMsg('user');imgs.forEach(im=>{const g=document.createElement('img');g.src=im.url;u.appendChild(g);});
+  const p=document.createElement('div');p.textContent=displayText??text;u.appendChild(p);
+  convo.push({role:'user',parts:userParts(text,imgs)});
+  const a=addMsg('');const box=document.createElement('div');box.className='ans';box.innerHTML='<p>🤔 생각하는 중<span class="dots"></span> <span class="hint">(어려운 문제는 30초~1분 걸릴 수 있어요)</span></p>';
+  const meta=document.createElement('div');meta.className='meta';a.append(box,meta);a.scrollIntoView({behavior:'smooth',block:'start'});
+  const t0=Date.now();let raf=0;
+  try{
+    const res=await callGemini((txt)=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;box.innerHTML=render(txt);});});
+    cancelAnimationFrame(raf);box.innerHTML=render(res.text);
+    convo.push({role:'model',parts:[{text:res.text}]});
+    meta.textContent=`🧠 ${res.model} · ${Math.round((Date.now()-t0)/1000)}초`;
+    addChips(a);saveHistory();
+  }catch(e){convo.pop();box.innerHTML='<p class="err">❌ '+esc(e.message)+'</p>';}
+  finally{busy=false;$('btnSolve').disabled=false;$('btnAsk').disabled=false;$('followBar').style.display='block';}
+}
+function addChips(where){
+  document.querySelectorAll('.chips').forEach(c=>c.remove());
+  const hint=current?.mode==='hint';
+  const list=hint?['다음 힌트','내가 푼 답 확인해줘','전체 풀이 보여줘']:['이 단계 왜 그래?','더 쉽게 설명해줘','다른 풀이도 있어?','비슷한 문제 내줘'];
+  const c=document.createElement('div');c.className='chips';
+  list.forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{
+    if(t==='이 단계 왜 그래?'){$('followTxt').value='○단계에서 왜 그렇게 되는지 모르겠어요: ';$('followTxt').focus();return;}
+    if(t==='내가 푼 답 확인해줘'){$('followTxt').value='제 답은 ___ 이에요. 맞았는지, 틀렸다면 어디서 틀렸는지 알려주세요(정답은 아직 말하지 말고).';$('followTxt').focus();return;}
+    let q=t;if(t==='전체 풀이 보여줘')q=firstPrompt('위 문제','full','').replace(/문제:\n위 문제$/,'위 문제를 이 형식으로 풀어 주세요.');
+    if(t==='비슷한 문제 내줘')q='이 문제와 같은 개념을 쓰는 비슷한 난이도의 연습 문제 1개를 내 주세요. 정답과 풀이는 제가 요청할 때까지 숨겨 주세요.';
+    ask(q,[],t);};c.appendChild(b);});
+  where.appendChild(c);
+}
+$('btnSolve').onclick=()=>{
+  const text=$('problem').value.trim();if(!text&&!images.length){toast('문제를 입력하거나 사진을 넣어 주세요');return;}
+  if(!getKey()){openSettings();return;}
+  const mode=$('modeSeg').querySelector('.on').dataset.v;const subject=$('subject').value;
+  convo=[];$('chat').replaceChildren();current={id:Date.now(),title:(text||'📷 사진 문제').slice(0,60),mode};
+  ask(firstPrompt(text,mode,subject),images.slice(),text||'(사진 문제)'+(mode==='hint'?' · 💡힌트만':''));
+  images=[];renderThumbs();$('problem').value='';
+};
+$('btnAsk').onclick=()=>{const t=$('followTxt').value.trim();if(!t)return;$('followTxt').value='';ask(t,[]);};
+$('followTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('btnAsk').click();}});
+$('modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('modeSeg').children].forEach(x=>x.classList.toggle('on',x===b));};
+$('btnNew').onclick=()=>{convo=[];current=null;$('chat').replaceChildren();$('followBar').style.display='none';$('problem').focus();window.scrollTo({top:0,behavior:'smooth'});};
+
+// ===== 기록 (텍스트만, 이 기기에 최근 30개) =====
+function saveHistory(){if(!current)return;const h=loadJSON(LS.hist,[]).filter(x=>x.id!==current.id);
+  const slim=convo.map(m=>({role:m.role,parts:m.parts.filter(p=>p.text)}));h.unshift({...current,convo:slim,t:Date.now()});
+  try{localStorage.setItem(LS.hist,JSON.stringify(h.slice(0,30)));}catch(e){}}
+$('btnHist').onclick=()=>{const l=$('histList');l.replaceChildren();const h=loadJSON(LS.hist,[]);if(!h.length)l.textContent='아직 기록이 없어요.';
+  h.forEach(x=>{const a=document.createElement('a');a.textContent=new Date(x.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+x.title;
+    a.onclick=()=>{dlgHist.close();convo=x.convo;current={id:x.id,title:x.title,mode:x.mode};$('chat').replaceChildren();
+      x.convo.forEach((m,i)=>{const d=addMsg(m.role==='user'?'user':'');const t=m.parts.map(p=>p.text).join('');
+        if(m.role==='user'){d.textContent=i===0?x.title:t;}else{const b=document.createElement('div');b.className='ans';b.innerHTML=render(t);d.appendChild(b);}});
+      const last=$('chat').lastElementChild;if(last)addChips(last);$('followBar').style.display='block';};l.appendChild(a);});dlgHist.showModal();};
+
+// ===== 설정 =====
+async function fillModelSelect(force){
+  const s=$('setModel');const cur=localStorage.getItem(LS.model)||'auto';
+  if(getKey())await refreshModels(force);
+  const live=loadJSON(LS.live,null);const custom=loadJSON(LS.custom,[]);
+  s.replaceChildren();const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o);};
+  add('auto','⭐ 자동 (최신·최강) — 지금: '+autoChain()[0]);
+  custom.forEach(m=>add(m,'🔧 '+m));
+  (live?.list||[]).forEach(m=>add(m,m+(isBad(m)?' (오류)':'')));
+  FALLBACK.forEach(m=>{if(!(live?.list||[]).includes(m))add(m,m);});
+  s.value=[...s.options].some(o=>o.value===cur)?cur:'auto';
+  $('modelInfo').textContent=live?`모델 ${live.list.length}개 확인 (${new Date(live.t).toLocaleString('ko-KR')}) · ‘⭐ 자동’은 새 모델이 나오면 코드 수정 없이 자동 전환돼요.`:'키를 저장하면 사용 가능한 모델 목록을 불러와요.';
+}
+function openSettings(){$('setKey').value=getKey();$('setStt').value=localStorage.getItem(LS.stt)||'tx';fillModelSelect(false);dlgSet.showModal();}
+$('btnSet').onclick=openSettings;
+$('btnSave').onclick=async()=>{const k=$('setKey').value.trim();const old=getKey();
+  if(k)localStorage.setItem(LS.key,k);localStorage.setItem(LS.model,$('setModel').value);localStorage.setItem(LS.stt,$('setStt').value);
+  if(k&&k!==old){localStorage.removeItem(LS.live);await fillModelSelect(true);}
+  updateBadge();dlgSet.close();toast('✅ 저장됐어요');};
+$('btnRefresh').onclick=async()=>{const k=$('setKey').value.trim();if(k)localStorage.setItem(LS.key,k);localStorage.removeItem(LS.bad);await fillModelSelect(true);toast('🔄 모델 목록 갱신');};
+$('btnCustom').onclick=()=>{const m=$('setCustom').value.trim().replace(/^models\//,'');if(!m)return;const c=loadJSON(LS.custom,[]);if(!c.includes(m))c.push(m);localStorage.setItem(LS.custom,JSON.stringify(c));localStorage.setItem(LS.model,m);$('setCustom').value='';fillModelSelect(false);};
+$('btnSetupLink').onclick=async()=>{const k=$('setKey').value.trim()||getKey();if(!k){toast('키를 먼저 입력하세요');return;}
+  const url=location.origin+location.pathname+'#k='+encodeURIComponent(k);try{await navigator.clipboard.writeText(url);toast('📋 설정 링크 복사됨');}catch(e){prompt('이 링크를 복사하세요',url);}};
+$('btnClearKey').onclick=()=>{if(confirm('이 기기에서 키를 삭제할까요?')){localStorage.removeItem(LS.key);$('setKey').value='';updateBadge();toast('🗑️ 키 삭제됨');}};
+
+// 시작
+updateBadge();
+if(getKey())refreshModels(false).then(updateBadge);else setTimeout(()=>{toast('⚙️ 처음 한 번 Gemini 키를 넣어 주세요');openSettings();},500);
+</script>
+</body>
+</html>
