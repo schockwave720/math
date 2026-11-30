@@ -48,7 +48,8 @@ const NOT_CHAT=/(tts|audio|transcri|image|imagen|banana|veo|embed|aqa|live|nativ
 const RANK={
   gemini:id=>{const t=/lite/.test(id)?0:/ultra/.test(id)?6:/pro|carbon/.test(id)?5:/argon/.test(id)?4:/neon/.test(id)?3:/hydrogen/.test(id)?2.5:/flash/.test(id)?2:1;return ver(id.replace(/^gemini-/,''))+t*0.1-(/preview|exp/.test(id)?0.05:0);},
   openai:id=>{const t=/astra/.test(id)?5:/-pro$/.test(id)?4.5:/sol/.test(id)?4:/terra/.test(id)?3:/nano/.test(id)?1:/mini|luna/.test(id)?2:3.5;return ver(id.replace(/^gpt-/,''))+t*0.1;},
-  anthropic:(id,e)=>{const f=/opus/.test(id)?4:/fable/.test(id)?3:/sonnet/.test(id)?2:/haiku/.test(id)?1:0;return f*1e13+(Date.parse(e?.created_at||0)||0);},
+  // 계열(opus>fable>sonnet>haiku) → 같은 계열은 버전 번호(5-5 > 5 > 4-8 …) → 같으면 출시일. 날짜 붙은 ID도 버전으로 비교
+  anthropic:(id,e)=>{const f=/opus/.test(id)?4:/fable/.test(id)?3:/sonnet/.test(id)?2:/haiku/.test(id)?1:0;const v=nums(id.replace(/-\d{8}$/,''));return f*1e4+v[0]*100+(v[1]||0)+((Date.parse(e?.created_at||0)||0)/1e14);},
   deepseek:(id,e)=>{const n=e?.name||id;const t=/pro/i.test(n)?0.5:/flash/i.test(n)?0.3:0.1;return ver(n.replace(/^\D+/,''))+t;},
 };
 const MODELS_URL={
@@ -67,14 +68,18 @@ function parseModels(p,d){
   rows.forEach(r=>{r.s=RANK[p](r.id,r._e);delete r._e;});
   return rows.sort((a,b)=>b.s-a.s);
 }
-const FALLBACK={gemini:[{id:'gemini-pro-latest',vis:true},{id:'gemini-flash-latest',vis:true}],openai:[{id:'gpt-5.5',vis:true}],anthropic:[{id:'claude-opus-4-8',vis:true}],deepseek:[{id:'deepseek-v4-pro',vis:false},{id:'deepseek-flash',vis:true}]};
+// 목록을 못 받았을 때만 쓰는 마지막 예비값 (평소엔 /models에서 매일 받은 최신 목록으로 자동 선택)
+const FALLBACK={gemini:[{id:'gemini-pro-latest',vis:true},{id:'gemini-flash-latest',vis:true}],openai:[{id:'gpt-5.5',vis:true}],anthropic:[{id:'claude-opus-5-5',vis:true},{id:'claude-sonnet-5-5',vis:true}],deepseek:[{id:'deepseek-v4-pro',vis:false},{id:'deepseek-flash',vis:true}]};
 const keyStatus={};
+const MODELS_V=2;
 async function refreshModels(p,force){
   const k=keyOf(p);if(!k)return null;const ck='hm_models_'+p;const live=loadJSON(ck,null);
-  if(!force&&live&&live.k===k.slice(-6)&&Date.now()-live.t<86400000){keyStatus[p]=keyStatus[p]||'ok';return live;}
+  // 매일 갱신: 날짜가 바뀌었거나 20시간이 지나면 다시 받음 (정렬 규칙이 바뀌면 MODELS_V로 즉시 다시)
+  const fresh=live&&live.v===MODELS_V&&live.k===k.slice(-6)&&Date.now()-live.t<20*3600e3&&new Date(live.t).toDateString()===new Date().toDateString();
+  if(!force&&fresh){keyStatus[p]=keyStatus[p]||'ok';return live;}
   try{const [u,h]=MODELS_URL[p](k);const r=await fetch(u,{headers:h});const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error?.message||('HTTP '+r.status));
-    const res={t:Date.now(),k:k.slice(-6),list:parseModels(p,d)};if(p==='gemini'||p==='openai')saveTtsModels(p,d);localStorage.setItem(ck,JSON.stringify(res));keyStatus[p]='ok';return res;
+    const res={v:MODELS_V,t:Date.now(),k:k.slice(-6),list:parseModels(p,d)};if(p==='gemini'||p==='openai')saveTtsModels(p,d);localStorage.setItem(ck,JSON.stringify(res));keyStatus[p]='ok';return res;
   }catch(e){keyStatus[p]='❌ '+e.message.slice(0,80);return live;}
 }
 async function refreshAll(force){await Promise.all(haveKeys().map(p=>refreshModels(p,force)));}
@@ -84,17 +89,17 @@ function listOf(p){const l=(loadJSON('hm_models_'+p,null)?.list||[]).filter(m=>!
 function customOf(p){return loadJSON('hm_custom_'+p,[]);}
 function visOf(p,id){const m=(loadJSON('hm_models_'+p,null)?.list||[]).concat(FALLBACK[p]).find(x=>x.id===id);return m?m.vis:p!=='deepseek';}
 // ===== 💸 비용 절약 라우팅 =====
-// 기본(std): 수능 풀이에 충분한 '빠르고 싼 최신 모델' — Gemini 최신 Flash · Claude 최신 Haiku · DeepSeek Flash · GPT mini.
+// 기본(std): 수능 해설 품질이 충분한 최신 중간급 — Gemini 최신 Flash · Claude 최신 Sonnet · DeepSeek 최신 Flash · GPT mini. (v8: Haiku는 해설 품질 평가에서 논리 오류가 있어 제외)
 // 강하게(top): 회사별 최상위(Gemini 4 Carbon · Claude Opus 등) — 킬러/최고난도, 검산 불일치 판정, '🚀 더 강한 AI로 다시'에서만.
 // 빠르게(fast): std 모델 + 사고 최소화 — 힌트·채점·후속 질문·읽기 대본·수업 첫 마디.
 const TIER_LS='hm_tier';   // 'save'(기본) | 'top'(항상 최상위)
 const tierPref=()=>localStorage.getItem(TIER_LS)||'save';
 function stdModel(p){const l=listOf(p).map(x=>x.id);
   if(p==='gemini')return l.find(x=>/^gemini-\d+(\.\d+)?-flash$/.test(x))||l.find(x=>/flash/.test(x)&&!/lite/.test(x))||'gemini-flash-latest';
-  if(p==='anthropic')return l.find(x=>/haiku/.test(x))||l.find(x=>/sonnet/.test(x))||l[0];
+  if(p==='anthropic')return l.find(x=>/sonnet/.test(x))||l.find(x=>/opus/.test(x))||l[0];
   if(p==='openai')return l.find(x=>/luna|mini/.test(x)&&!/nano/.test(x))||l[0];
   if(p==='deepseek')return l.find(x=>/flash/.test(x))||l[0];return l[0];}
-function topModel(p){const l=listOf(p).map(x=>x.id);return l.find(x=>!/flash|lite|haiku|mini|nano|tts|audio/i.test(x))||l[0];}
+function topModel(p){const l=listOf(p).map(x=>x.id);if(p==='anthropic')return l.find(x=>/opus/.test(x))||l[0];return l.find(x=>!/flash|lite|haiku|mini|nano|tts|audio|fable/i.test(x))||l[0];}
 function tierModel(p,tier){return (tier==='top'||tierPref()==='top')?topModel(p):stdModel(p);}
 // 시도 순서: [{p,m,fast}] — (설정에서 고른 회사·모델) → 회사별 tier 모델 → 같은 회사의 다른 등급
 function chain(tier,opt){tier=tier||'std';opt=opt||{};
@@ -382,7 +387,7 @@ function buildReq(p,model,msgs,vis,sys,o){
   if(p==='gemini')return [`${GAPI}/models/${model}:streamGenerateContent?alt=sse`,{'x-goog-api-key':keyOf(p)},
     {systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[...(vis?(m.images||[]).map(im=>({inline_data:{mime_type:im.mime,data:im.data}})):[]),{text:msgText(m,vis)}]})),generationConfig:{maxOutputTokens:MAX,...(fast&&/^gemini-[3-9]/.test(model)?{thinkingConfig:{thinkingLevel:'low'}}:{})}}];
   if(p==='anthropic')return ['https://api.anthropic.com/v1/messages',{'x-api-key':keyOf(p),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    {model,max_tokens:MAX,stream:true,...(fast?{thinking:{type:'disabled'}}:{}),system:sys,messages:msgs.map(m=>({role:m.role,content:[...(vis?(m.images||[]).map(im=>({type:'image',source:{type:'base64',media_type:im.mime,data:im.data}})):[]),{type:'text',text:msgText(m,vis)}]}))}];
+    {model,max_tokens:MAX,stream:true,...(fast?{output_config:{effort:'low'}}:{}),system:sys,messages:msgs.map(m=>({role:m.role,content:[...(vis?(m.images||[]).map(im=>({type:'image',source:{type:'base64',media_type:im.mime,data:im.data}})):[]),{type:'text',text:msgText(m,vis)}]}))}];
   const oa=msgs.map(m=>({role:m.role,content:(vis&&m.images?.length)?[...m.images.map(im=>({type:'image_url',image_url:{url:`data:${im.mime};base64,${im.data}`}})),{type:'text',text:m.text}]:msgText(m,vis)}));
   if(p==='openai')return ['https://api.openai.com/v1/chat/completions',{Authorization:'Bearer '+keyOf(p)},{model,stream:true,stream_options:{include_usage:true},max_completion_tokens:MAX,messages:[{role:'system',content:sys},...oa]}];
   return ['https://api.deepseek.com/chat/completions',{Authorization:'Bearer '+keyOf(p)},{model,stream:true,stream_options:{include_usage:true},...(fast?{thinking:{type:'disabled'}}:{}),max_tokens:MAX,messages:[{role:'system',content:sys},...oa]}];
@@ -433,8 +438,8 @@ async function callAI(onText,onStatus,msgs,sys,opt){
   // 모델 목록은 요청 경로에서 기다리지 않음(캐시/기본값 사용, 갱신은 뒤에서)
   if(!window.__refreshing){window.__refreshing=true;refreshAll(false).finally(()=>{window.__refreshing=false;});}
   const hasImg=msgs.some(m=>m.images?.length);const errs=[];
-  const skip=new Set();
-  for(const {p,m,fast} of chain(opt.tier,opt)){if(skip.has(p))continue;
+  const skip=new Set();const C=chain(opt.tier,opt);
+  for(let ci=0;ci<C.length;ci++){const {p,m,fast}=C[ci];if(skip.has(p)||isBad(p,m))continue;
     let vis=visOf(p,m);
     try{
       if(hasImg&&!vis){onStatus&&onStatus(`📷 ${m}은(는) 사진을 못 봐서, 다른 AI로 사진 속 문제를 먼저 읽는 중…`);
@@ -444,7 +449,10 @@ async function callAI(onText,onStatus,msgs,sys,opt){
     }catch(e){if(e.cap||e.name==='AbortError')throw e;errs.push(`${PROV[p].name} ${m}: ${e.message}`);
       // 인증·잔액·권한 오류면 같은 회사의 다른 모델은 건너뜀
       if(e.status===401||e.status===402||e.status===403||/credit|balance|quota|insufficient|billing|api key|permission|unauthori/i.test(e.message)){skip.add(p);keyStatus[p]='❌ '+e.message.slice(0,80);}
-      if(e.status===404||(e.status===400&&/model/i.test(e.message)))markBad(p,m);}
+      if(e.status===404||(e.status===400&&/model.*(not|invalid|exist|found|support)|not.*model/i.test(e.message))){
+        // 고른 모델이 없어졌으면: 표시해 두고 → 같은 회사의 다음 최신 모델로 바로 재시도 → 목록은 뒤에서 새로 받기
+        markBad(p,m);const m2=tierModel(p,opt.tier==='top'?'top':'std');if(m2&&m2!==m&&!C.some(x=>x.p===p&&x.m===m2))C.splice(ci+1,0,{p,m:m2,fast});
+        refreshModels(p,true).then(updateBadge).catch(()=>{});}}
   }
   throw new Error(errs.join('\n')||'응답 실패');
 }
@@ -550,7 +558,10 @@ function fillModel(){const p=$('setProv').value;const s=$('setModel');s.replaceC
 $('setProv').onchange=fillModel;
 function paintUsageInfo(){const u=usageToday();$('usageInfo').textContent=`오늘 ${u.n}회 · 예상 ${fmtUSD(u.usd)}`;
   const by=Object.entries(u.by||{}).sort((a,b)=>b[1].usd-a[1].usd).map(([m,x])=>`${m} ${x.n}회 $${x.usd.toFixed(3)}`).join(' · ');$('usageBy').textContent=by?'모델별: '+by:'';
-  const ex=haveKeys().map(p=>`${PROV[p].name.split(' ')[1]}: 기본 ${stdModel(p)} → 어려울 때 ${topModel(p)}`).join(' / ');$('tierInfo').textContent=ex;}
+  const box=$('tierInfo');box.replaceChildren();
+  haveKeys().forEach(p=>{const live=loadJSON('hm_models_'+p,null);const d=document.createElement('div');
+    const when=live?.t?new Date(live.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'아직 못 받음(예비값 사용)';
+    d.textContent=`${PROV[p].name}: 기본 ${stdModel(p)} · 강한 AI ${topModel(p)} — 목록 갱신 ${when}${live?.list?` (${live.list.length}개)`:''}${keyStatus[p]&&keyStatus[p]!=='ok'?' '+keyStatus[p]:''}`;box.appendChild(d);});}
 async function openSettings(){$('setLinkOn').checked=false;$('linkBox').style.display='none';$('setPin').value='';setTimeout(()=>{try{paintUsageInfo();}catch(e){}},1500);buildKeyFields();$('setTier').value=tierPref();$('setCap').value=capUSD()||'';paintUsageInfo();openTtsSettings();$('setProfile').value=profile();$('setStt').value=localStorage.getItem(LS.stt)||'auto';fillProv();dlgSet.showModal();await refreshAll(false);paintStatus();fillProv();}
 $('btnSet').onclick=openSettings;
 $('btnSave').onclick=async()=>{saveTtsSettings();localStorage.setItem(TIER_LS,$('setTier').value);const cv=+$('setCap').value;if(cv>0)localStorage.setItem('hm_cap',String(cv));else localStorage.removeItem('hm_cap');paintUsage();localStorage.setItem('hm_profile',$('setProfile').value.trim()||DEFAULT_PROFILE);fillQUnits();const changed=saveKeys();const p=$('setProv').value;localStorage.setItem(LS.prov,p);
@@ -1028,6 +1039,9 @@ $('btnTtsTest').onclick=()=>{ttsUnlock();saveTtsSettings();const box=$('ttsTestB
 updateBadge();
 paintUsage();
 if(haveKeys().length)refreshAll(false).then(updateBadge);else if(!window.__pinPending)setTimeout(()=>{toast('⚙️ 처음 한 번 API 키를 넣어 주세요');openSettings();},500);
+// 앱을 며칠 켜 둬도 매일 새 모델 반영
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&haveKeys().length)refreshAll(false).then(updateBadge).catch(()=>{});});
+setInterval(()=>{if(haveKeys().length)refreshAll(false).then(updateBadge).catch(()=>{});},3*3600e3);
 // ===== 🎙️ 대화하며 배우기: AI가 '수업(JSON 세그먼트)'을 만들고, 말하는 순서대로 화이트보드에 식·그림을 띄움 =====
 const WB={convo:[],subject:'',busy:false,stop:false,paused:false,objs:{},view:{xmin:-6,xmax:6,ymin:-4.5,ymax:4.5},seg:-1,rec:null};
 const WB_RULES=`
